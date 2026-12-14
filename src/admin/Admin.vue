@@ -34,9 +34,11 @@ async function refresh() {
   loading.value = false
 }
 onMounted(async () => { loggedIn.value = await store.isAdmin().catch(() => false); if (loggedIn.value) await refresh(); else loading.value = false })
+const loginErr = ref('')
 async function doLogin() {
+  loginErr.value = ''
   try { await store.login(login.value.username.trim(), login.value.password); loggedIn.value = true; await refresh() }
-  catch (e: any) { showToast(e.message) }
+  catch (e: any) { loginErr.value = e.message }
 }
 async function doLogout() { await store.logout(); loggedIn.value = false }
 
@@ -156,6 +158,7 @@ function importCase() {
     <van-field v-model="login.username" label="账号" />
     <van-field v-model="login.password" type="password" label="密码" />
     <van-button type="primary" block class="mt" @click="doLogin">登录</van-button>
+    <p v-if="loginErr" class="login-err">{{ loginErr }}</p>
   </div>
 
   <template v-else>
@@ -400,4 +403,5 @@ function importCase() {
 .err { color: #e2231a; font-size: 14px; margin: 4px 0; } .warn { color: #ed6a0c; font-size: 14px; margin: 4px 0; } .ok { color: #07c160; }
 .case { padding: 6px 0; border-bottom: 1px solid #f2f3f5; font-size: 14px; }
 .chg { font-size: 14px; margin: 3px 0; }
+.login-err { color: #c00; font-size: 13px; word-break: break-all; user-select: text; margin: 10px 4px; }
 </style>

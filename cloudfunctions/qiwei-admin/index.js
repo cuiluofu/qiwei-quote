@@ -1,0 +1,57 @@
+// 教务后台的写操作都走这个云函数（PG 模式数据库没有自定义安全规则，
+// 所以两个集合都设成网页端不可写，由这里检查是不是教务账号再写）。
+// 环境变量 ADMIN_UIDS：教务账号的 uid，多个用英文逗号隔开。
+const tcb = require('@cloudbase/node-sdk')
+const app = tcb.init({ env: tcb.SYMBOL_CURRENT_ENV })
+const db = app.database()
+
+const VERSIONS = 'pricing_versions'
+const DRAFTS = 'pricing_drafts'
+
+function caller() {
+  const u = app.auth().getUserInfo() || {}
+  return { uid: u.uid || '', anonymous: !!u.isAnonymous }
+}
+
+function isAdmin(uid) {
+  const list = (process.env.ADMIN_UIDS || '').split(',').map(s => s.trim()).filter(Boolean)
+  return !!uid && list.includes(uid)
+}
+
+exports.main = async (event) => {
+  const { uid, anonymous } = caller()
+  const action = event && event.action
+  if (action === 'whoami') return { ok: true, uid, admin: !anonymous && isAdmin(uid) }
+  if (anonymous || !isAdmin(uid)) {
+    return { ok: false, uid, msg: `这个账号还不是教务账号。请在云函数 qiwei-admin 的环境变量 ADMIN_UIDS 里加上：${uid || '（未登录）'}` }
+  }
+
+  if (action === 'loadDraft') {
+    const r = await db.collection(DRAFTS).doc('current').get()
+    const d = r.data && r.data[0]
+    return { ok: true, draft: d ? { config: d.config, baseId: d.baseId || null, savedAt: d.savedAt } : null }
+  }
+  if (action === 'saveDraft') {
+    const d = event.draft || {}
+    if (!d.config) return { ok: false, msg: '草稿是空的' }
+    await db.collection(DRAFTS).doc('current').set({ config: d.config, baseId: d.baseId || null, savedAt: d.savedAt, savedBy: uid })
+    return { ok: true }
+  }
+  if (action === 'discardDraft') {
+    await db.collection(DRAFTS).doc('current').remove().catch(() => {})
+    return { ok: true }
+  }
+  if (action === 'publish') {
+    if (!event.config) return { ok: false, msg: '没有要发布的配置' }
+    const r = await db.collection(VERSIONS).add({
+      note: String(event.note || ''),
+      publishedAt: new Date().toISOString(),
+      publishedBy: String(event.by || uid),
+      publishedUid: uid,
+      config: event.config,
+    })
+    await db.collection(DRAFTS).doc('current').remove().catch(() => {})
+    return { ok: true, id: r.id }
+  }
+  return { ok: false, msg: '未知操作：' + action }
+}

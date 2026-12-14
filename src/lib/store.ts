@@ -57,6 +57,7 @@ class LocalStore implements Store {
 // ---------------- CloudBase ----------------
 // 集合 pricing_versions：每条 = 一个已发布版本 {note, publishedAt, publishedBy, config}
 // 集合 pricing_drafts：只有一条，_id = 'current'
+// 网页端只读 pricing_versions；草稿和发布都经云函数 cloudfunctions/qiwei-admin
 class CloudBaseStore implements Store {
   kind = 'cloudbase' as const
   private appP: Promise<any>
@@ -90,31 +91,36 @@ class CloudBaseStore implements Store {
     const r = await db.collection('pricing_versions').doc(id).get()
     return r.data?.[0]?.config
   }
+  // 写操作和草稿都走云函数 qiwei-admin（它检查是否教务账号），网页端对两个集合都不可写
+  private async fn(action: string, data: Record<string, unknown> = {}) {
+    const app = await this.appP
+    const r = await app.callFunction({ name: 'qiwei-admin', data: { action, ...data } })
+    const res = r?.result
+    if (!res?.ok && action !== 'whoami') throw new Error(res?.msg || '保存失败，请检查网络或云函数 qiwei-admin')
+    return res
+  }
   async loadDraft() {
-    const db = await this.db()
-    const r = await db.collection('pricing_drafts').doc('current').get()
-    const d = r.data?.[0]
-    return d ? { config: d.config, baseId: d.baseId ?? null, savedAt: d.savedAt } : null
+    return (await this.fn('loadDraft')).draft ?? null
   }
   async saveDraft(d: Draft) {
-    const db = await this.db()
-    await db.collection('pricing_drafts').doc('current').set({ config: d.config, baseId: d.baseId, savedAt: d.savedAt })
+    await this.fn('saveDraft', { draft: { config: d.config, baseId: d.baseId, savedAt: d.savedAt } })
   }
   async discardDraft() {
-    const db = await this.db()
-    await db.collection('pricing_drafts').doc('current').remove()
+    await this.fn('discardDraft')
   }
   async publish(config: PricingConfig, note: string) {
-    const db = await this.db()
-    const user = localStorage.getItem('qw-admin') ?? ''
-    const r = await db.collection('pricing_versions').add({ note, publishedAt: now(), publishedBy: user, config })
-    await this.discardDraft().catch(() => {})
-    return r.id
+    const by = localStorage.getItem('qw-admin') ?? ''
+    return (await this.fn('publish', { config, note, by })).id as string
   }
   async login(username: string, password: string) {
     const auth = (await this.appP).auth()
     const { error } = await auth.signInWithPassword({ username, password })
     if (error) throw new Error(error.message || '登录失败')
+    const me = await this.fn('whoami')
+    if (!me?.admin) {
+      await auth.signOut().catch(() => {})
+      throw new Error(`账号密码正确，但还没设为教务账号。请把这串 uid 加到云函数 qiwei-admin 的环境变量 ADMIN_UIDS：${me?.uid ?? ''}`)
+    }
     localStorage.setItem('qw-admin', username)
   }
   async isAdmin() {
