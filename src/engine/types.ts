@@ -33,6 +33,7 @@ export interface DateWindow { from?: string; until?: string } // 含当天，YYY
 /** 多科阶梯单价：同年级同学期，按参加优惠的不同科目数取单价 */
 export interface MultiSubjectRule extends DateWindow {
   type: 'multiSubject'
+  id: string
   name: string
   grade: string
   term: Term
@@ -42,6 +43,7 @@ export interface MultiSubjectRule extends DateWindow {
 /** 某门课的整期特价（替代 节数×单价） */
 export interface CoursePriceRule extends DateWindow {
   type: 'coursePrice'
+  id: string
   name: string
   courseId: string
   total: number
@@ -50,6 +52,7 @@ export interface CoursePriceRule extends DateWindow {
 /** 打包价：同时选中这几门课时，合计按 total 收（按原价比例分摊到每门课） */
 export interface BundleRule extends DateWindow {
   type: 'bundle'
+  id: string
   name: string
   courseIds: string[]
   total: number
@@ -58,6 +61,7 @@ export interface BundleRule extends DateWindow {
 /** 按缴费日期的折扣（早报） */
 export interface EarlyBirdRule extends DateWindow {
   type: 'earlyBird'
+  id: string
   name: string
   grades: string[]
   terms: Term[]
@@ -67,6 +71,7 @@ export interface EarlyBirdRule extends DateWindow {
 /** 同科跨学期连报：两期都报的科目打折，或整组立减一次 */
 export interface CrossTermRule extends DateWindow {
   type: 'crossTerm'
+  id: string
   name: string
   grades: string[]
   terms: [Term, Term]
@@ -79,6 +84,7 @@ export interface CrossTermRule extends DateWindow {
 /** 个性化课程按总小时数打折 */
 export interface VolumeRule {
   type: 'volume'
+  id: string
   name: string
   tiers: { minHours: number; rate: number }[]
   /** true = 同一学段所有个性化课程小时数合并计算门槛 */
@@ -99,6 +105,18 @@ export interface PricingConfig {
   courses: ClassCourse[]
   personalPrices: PersonalPrice[]
   rules: Rule[]
+  /** 教务确认过的基准算例：发布前必须全部算对 */
+  cases?: GoldenCase[]
+}
+
+export interface GoldenCase {
+  id: string
+  desc: string
+  payDate: string
+  courseIds: string[]
+  personal?: { grade: string; mode: string; hours: number }[]
+  expected: number
+  source?: string
 }
 
 // ---------- 输入 ----------

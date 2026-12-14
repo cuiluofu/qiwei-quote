@@ -1,4 +1,4 @@
-import { writeFileSync } from 'node:fs'
+import { writeFileSync, readFileSync } from 'node:fs'
 const out = process.argv[2]
 const grades = [
   ['p1','一年级','primary'],['p2','二年级','primary'],['p3','三年级','primary'],['p4','四年级','primary'],['p5','五年级','primary'],['p6','六年级','primary'],
@@ -73,6 +73,9 @@ rules.push({type:'crossTerm',name:'寒春连报立减',grades:['g12'],terms:['wi
 // 个性化课程量折
 rules.push({type:'volume',name:'一次缴费满额',tiers:[{minHours:20,rate:0.96},{minHours:60,rate:0.92}],poolWithinStage:false})
 
+rules.forEach((r, i) => { r.id = `r${String(i + 1).padStart(2, '0')}` })
+const golden = JSON.parse(readFileSync(new URL('../tests/golden-cases.json', import.meta.url)))
+const cases = golden.map(c => ({ id: `c${c.id}`, desc: c.desc, payDate: c.payDate, courseIds: c.courseIds, ...(c.personal ? { personal: c.personal } : {}), expected: c.expected, source: c.source }))
 writeFileSync(out, JSON.stringify({ version:'2027-寒春-v1', title:'2027 寒春价格', rounding:{mode:'floor',at:'end'},
-  grades, personalModes:modes, courses, personalPrices, rules }, null, 2))
+  grades, personalModes:modes, courses, personalPrices, rules, cases }, null, 2))
 console.log(courses.length, 'courses', rules.length, 'rules')

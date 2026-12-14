@@ -1153,7 +1153,8 @@
           "minSubjects": 2,
           "unitPrice": 96
         }
-      ]
+      ],
+      "id": "r01"
     },
     {
       "type": "multiSubject",
@@ -1170,7 +1171,8 @@
           "minSubjects": 2,
           "unitPrice": 96
         }
-      ]
+      ],
+      "id": "r02"
     },
     {
       "type": "multiSubject",
@@ -1191,7 +1193,8 @@
           "minSubjects": 3,
           "unitPrice": 92
         }
-      ]
+      ],
+      "id": "r03"
     },
     {
       "type": "multiSubject",
@@ -1212,7 +1215,8 @@
           "minSubjects": 3,
           "unitPrice": 92
         }
-      ]
+      ],
+      "id": "r04"
     },
     {
       "type": "multiSubject",
@@ -1233,7 +1237,8 @@
           "minSubjects": 3,
           "unitPrice": 102
         }
-      ]
+      ],
+      "id": "r05"
     },
     {
       "type": "multiSubject",
@@ -1254,7 +1259,8 @@
           "minSubjects": 3,
           "unitPrice": 102
         }
-      ]
+      ],
+      "id": "r06"
     },
     {
       "type": "multiSubject",
@@ -1275,7 +1281,8 @@
           "minSubjects": 3,
           "unitPrice": 112
         }
-      ]
+      ],
+      "id": "r07"
     },
     {
       "type": "multiSubject",
@@ -1296,7 +1303,8 @@
           "minSubjects": 3,
           "unitPrice": 112
         }
-      ]
+      ],
+      "id": "r08"
     },
     {
       "type": "multiSubject",
@@ -1317,7 +1325,8 @@
           "minSubjects": 3,
           "unitPrice": 152
         }
-      ]
+      ],
+      "id": "r09"
     },
     {
       "type": "multiSubject",
@@ -1338,56 +1347,64 @@
           "minSubjects": 3,
           "unitPrice": 152
         }
-      ]
+      ],
+      "id": "r10"
     },
     {
       "type": "coursePrice",
       "name": "春季英语整期优惠价",
       "courseId": "p4-spring-英语语法与阅读",
       "total": 1380,
-      "until": "2027-03-07"
+      "until": "2027-03-07",
+      "id": "r11"
     },
     {
       "type": "coursePrice",
       "name": "春季英语整期优惠价",
       "courseId": "p5-spring-英语语法与阅读",
       "total": 1380,
-      "until": "2027-03-07"
+      "until": "2027-03-07",
+      "id": "r12"
     },
     {
       "type": "coursePrice",
       "name": "春季英语整期优惠价",
       "courseId": "p6-spring-英语语法与阅读",
       "total": 1380,
-      "until": "2027-03-07"
+      "until": "2027-03-07",
+      "id": "r13"
     },
     {
       "type": "coursePrice",
       "name": "高一春季数学优惠价 156 元/节",
       "courseId": "g10-spring-数学",
       "total": 2964,
-      "until": "2027-02-28"
+      "until": "2027-02-28",
+      "id": "r14"
     },
     {
       "type": "coursePrice",
       "name": "高三寒假冲刺优惠价",
       "courseId": "g12-winter-数学",
       "total": 1500,
-      "until": "2027-02-01"
+      "until": "2027-02-01",
+      "id": "r15"
     },
     {
       "type": "coursePrice",
       "name": "自招集训单科优惠价",
       "courseId": "g9-camp-物理自招集训",
       "total": 800,
-      "until": "2027-04-25"
+      "until": "2027-04-25",
+      "id": "r16"
     },
     {
       "type": "coursePrice",
       "name": "自招集训单科优惠价",
       "courseId": "g9-camp-化学自招集训",
       "total": 800,
-      "until": "2027-04-25"
+      "until": "2027-04-25",
+      "id": "r17"
     },
     {
       "type": "bundle",
@@ -1397,14 +1414,16 @@
         "g9-camp-化学自招集训"
       ],
       "total": 1500,
-      "until": "2027-04-25"
+      "until": "2027-04-25",
+      "id": "r18"
     },
     {
       "type": "coursePrice",
       "name": "语数英三科打包价",
       "courseId": "g9-camp-中考语数英集训",
       "total": 1860,
-      "until": "2027-05-30"
+      "until": "2027-05-30",
+      "id": "r19"
     },
     {
       "type": "earlyBird",
@@ -1420,7 +1439,8 @@
         "spring"
       ],
       "rate": 0.92,
-      "until": "2026-12-20"
+      "until": "2026-12-20",
+      "id": "r20"
     },
     {
       "type": "earlyBird",
@@ -1434,7 +1454,8 @@
         "spring"
       ],
       "rate": 0.92,
-      "until": "2027-01-10"
+      "until": "2027-01-10",
+      "id": "r21"
     },
     {
       "type": "earlyBird",
@@ -1448,7 +1469,8 @@
         "spring"
       ],
       "rate": 0.92,
-      "until": "2026-12-31"
+      "until": "2026-12-31",
+      "id": "r22"
     },
     {
       "type": "earlyBird",
@@ -1462,7 +1484,8 @@
         "spring"
       ],
       "rate": 0.92,
-      "until": "2026-12-27"
+      "until": "2026-12-27",
+      "id": "r23"
     },
     {
       "type": "crossTerm",
@@ -1479,7 +1502,8 @@
         "spring"
       ],
       "rate": 0.95,
-      "until": "2027-01-25"
+      "until": "2027-01-25",
+      "id": "r24"
     },
     {
       "type": "crossTerm",
@@ -1496,7 +1520,8 @@
         "数学"
       ],
       "amountOff": 100,
-      "until": "2027-01-31"
+      "until": "2027-01-31",
+      "id": "r25"
     },
     {
       "type": "crossTerm",
@@ -1512,7 +1537,8 @@
         "数学"
       ],
       "amountOff": 180,
-      "until": "2027-02-01"
+      "until": "2027-02-01",
+      "id": "r26"
     },
     {
       "type": "volume",
@@ -1527,7 +1553,143 @@
           "rate": 0.92
         }
       ],
-      "poolWithinStage": false
+      "poolWithinStage": false,
+      "id": "r27"
+    }
+  ],
+  "cases": [
+    {
+      "id": "c1",
+      "desc": "初二寒假数学、物理各 15 节，12 月 31 日（截止当天）缴费",
+      "payDate": "2026-12-31",
+      "courseIds": [
+        "g8-winter-数学",
+        "g8-winter-物理"
+      ],
+      "expected": 2925,
+      "source": "教务 2026-12-14 确认"
+    },
+    {
+      "id": "c2",
+      "desc": "高二春季数学 19 节",
+      "payDate": "2026-12-15",
+      "courseIds": [
+        "g11-spring-数学"
+      ],
+      "expected": 2796,
+      "source": "教务确认抹零；与活动表 2796 一致"
+    },
+    {
+      "id": "c3",
+      "desc": "初二寒假数学 15 节 + 春季物理 18 节（寒春分开数科数）",
+      "payDate": "2026-12-15",
+      "courseIds": [
+        "g8-winter-数学",
+        "g8-spring-物理"
+      ],
+      "expected": 3339,
+      "source": "教务确认"
+    },
+    {
+      "id": "c4",
+      "desc": "初二寒假数物英各 15 节 + 春季数物各 18 节",
+      "payDate": "2026-12-15",
+      "courseIds": [
+        "g8-winter-数学",
+        "g8-winter-物理",
+        "g8-winter-英语",
+        "g8-spring-数学",
+        "g8-spring-物理"
+      ],
+      "expected": 7417,
+      "source": "教务确认（只在最后一步抹零的前提下）"
+    },
+    {
+      "id": "c5",
+      "desc": "五年级寒假数学+阅读写作 + 春季只续数学",
+      "payDate": "2026-12-15",
+      "courseIds": [
+        "p5-winter-思维数学",
+        "p5-winter-阅读理解与写作",
+        "p5-spring-思维数学"
+      ],
+      "expected": 2948,
+      "source": "教务确认"
+    },
+    {
+      "id": "c6",
+      "desc": "初二寒假 4 科各 15 节（4 科同 3 科价）",
+      "payDate": "2026-12-15",
+      "courseIds": [
+        "g8-winter-语文",
+        "g8-winter-数学",
+        "g8-winter-物理",
+        "g8-winter-英语"
+      ],
+      "expected": 5630,
+      "source": "教务确认"
+    },
+    {
+      "id": "c7",
+      "desc": "高三数学寒假冲刺 + 春季培优",
+      "payDate": "2026-12-15",
+      "courseIds": [
+        "g12-winter-数学",
+        "g12-spring-数学"
+      ],
+      "expected": 3776,
+      "source": "活动表原文"
+    },
+    {
+      "id": "c8",
+      "desc": "初二寒假数物两科，2027 年 1 月 1 日缴费（早报已过）",
+      "payDate": "2027-01-01",
+      "courseIds": [
+        "g8-winter-数学",
+        "g8-winter-物理"
+      ],
+      "expected": 3180,
+      "source": "由规则推出"
+    },
+    {
+      "id": "c9",
+      "desc": "初二校长班数学寒假，不参加任何优惠",
+      "payDate": "2026-12-15",
+      "courseIds": [
+        "g8-winter-校长班数学"
+      ],
+      "expected": 2700,
+      "source": "校长班 180 元/节 × 15 节（节数待确认）"
+    },
+    {
+      "id": "c10",
+      "desc": "初二一对一 19 小时（不满 20 小时）",
+      "payDate": "2026-12-15",
+      "courseIds": [],
+      "personal": [
+        {
+          "grade": "g8",
+          "mode": "1v1",
+          "hours": 19
+        }
+      ],
+      "expected": 4560,
+      "source": "日常收费表"
+    },
+    {
+      "id": "c11",
+      "desc": "初二一对一 20 小时，96 折",
+      "payDate": "2026-12-15",
+      "courseIds": [],
+      "personal": [
+        {
+          "grade": "g8",
+          "mode": "1v1",
+          "hours": 20
+        }
+      ],
+      "expected": 4608,
+      "source": "日常收费表"
     }
   ]
 }
