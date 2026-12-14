@@ -1,0 +1,96 @@
+import type { PricingConfig, QuoteInput, Quote, EarlyBirdRule, CrossTermRule, VolumeRule, MultiSubjectRule } from './types'
+import { quote, active } from './quote'
+
+export interface Suggestion {
+  kind: 'addSubject' | 'crossTerm' | 'volume' | 'earlyBird'
+  title: string        // 给老师看的一句话
+  detail: string
+  input: QuoteInput    // 采纳后的报名内容
+  quote: Quote
+  extraPay: number     // 比当前多付（早报类为“晚报多付”）
+}
+
+const addDays = (d: string, n: number) => {
+  const t = new Date(d + 'T00:00:00Z'); t.setUTCDate(t.getUTCDate() + n)
+  return t.toISOString().slice(0, 10)
+}
+const md = (d: string) => `${+d.slice(5, 7)} 月 ${+d.slice(8, 10)} 日`
+
+/** 当前报名适用的最早早报截止日 */
+export function earlyBirdDeadline(cfg: PricingConfig, input: QuoteInput): string | undefined {
+  const courses = cfg.courses.filter(c => input.courseIds.includes(c.id) && c.promo)
+  const ds = cfg.rules.filter((r): r is EarlyBirdRule => r.type === 'earlyBird')
+    .filter(r => active(r, input.payDate) && r.until && courses.some(c => r.grades.includes(c.grade) && r.terms.includes(c.term)))
+    .map(r => r.until!)
+  return ds.sort()[0]
+}
+
+export function suggest(cfg: PricingConfig, input: QuoteInput): Suggestion[] {
+  const base = quote(cfg, input)
+  const out: Suggestion[] = []
+  const sel = cfg.courses.filter(c => input.courseIds.includes(c.id))
+  const promoSel = sel.filter(c => c.promo)
+  const mk = (kind: Suggestion['kind'], title: string, detail: (q: Quote, d: number) => string, next: QuoteInput) => {
+    const q = quote(cfg, next)
+    const d = q.total - base.total
+    out.push({ kind, title, detail: detail(q, d), input: next, quote: q, extraPay: d })
+  }
+
+  // 1. 再加一科：能升到下一档多科价时
+  const groups = new Set(promoSel.filter(c => c.countsForMulti).map(c => `${c.grade}|${c.term}`))
+  for (const g of groups) {
+    const [grade, term] = g.split('|')
+    const rule = cfg.rules.find((r): r is MultiSubjectRule => r.type === 'multiSubject' && r.grade === grade && r.term === term && active(r, input.payDate))
+    if (!rule) continue
+    const have = new Set(promoSel.filter(c => c.grade === grade && c.term === term && c.countsForMulti).map(c => c.subject))
+    const better = rule.tiers.some(t => t.minSubjects === have.size + 1)
+    if (!better) continue
+    const cand = cfg.courses.find(c => c.grade === grade && c.term === term && c.promo && c.countsForMulti && !have.has(c.subject))
+    if (!cand) continue
+    mk('addSubject', `再加${cand.subject}，升到 ${have.size + 1} 科价`,
+      (q, d) => `多付 ${d} 元，多上 ${cand.lessons} 节，新增部分平均每节 ${(d / cand.lessons).toFixed(2)} 元；全部课程平均每节从 ${base.perLesson} 元降到 ${q.perLesson} 元`,
+      { ...input, courseIds: [...input.courseIds, cand.id] })
+  }
+
+  // 2. 同科寒春连报
+  for (const r of cfg.rules.filter((r): r is CrossTermRule => r.type === 'crossTerm' && active(r, input.payDate))) {
+    const [t1, t2] = r.terms
+    const add: string[] = []
+    for (const c of promoSel) {
+      if (!r.grades.includes(c.grade) || (r.subjects && !r.subjects.includes(c.subject))) continue
+      const other = c.term === t1 ? t2 : c.term === t2 ? t1 : undefined
+      if (!other) continue
+      if (promoSel.some(x => x.grade === c.grade && x.term === other && x.subject === c.subject)) continue
+      const o = cfg.courses.find(x => x.grade === c.grade && x.term === other && x.subject === c.subject && x.promo)
+      if (o && !add.includes(o.id) && !input.courseIds.includes(o.id)) add.push(o.id)
+    }
+    if (!add.length) continue
+    const names = cfg.courses.filter(c => add.includes(c.id)).map(c => c.name).join('、')
+    mk('crossTerm', `同科寒春连报：加报${names}`,
+      (_q, d) => `多付 ${d} 元，连报科目享${r.rate ? ` ${+(r.rate * 100).toFixed(1)} 折` : ''}${r.amountOff ? ` 立减 ${r.amountOff} 元` : ''}，优惠截止 ${r.until ? md(r.until) : ''}`,
+      { ...input, courseIds: [...input.courseIds, ...add] })
+  }
+
+  // 3. 个性化课程凑门槛（差 3 小时以内）
+  const vol = cfg.rules.find((r): r is VolumeRule => r.type === 'volume')
+  if (vol && input.personal?.length) {
+    const hours = input.personal.reduce((s, p) => s + p.hours, 0)
+    const next = [...vol.tiers].sort((a, b) => a.minHours - b.minHours).find(t => t.minHours > hours)
+    if (next && next.minHours - hours <= 3) {
+      const gap = next.minHours - hours
+      const personal = input.personal.map((p, i) => i === 0 ? { ...p, hours: p.hours + gap } : p)
+      mk('volume', `再加 ${gap} 小时，满 ${next.minHours} 小时享 ${+(next.rate * 100).toFixed(1)} 折`,
+        (_q, d) => `只需多付 ${d} 元，就能多上 ${gap} 小时`, { ...input, personal })
+    }
+  }
+
+  // 4. 早报截止前后对比
+  const dl = earlyBirdDeadline(cfg, input)
+  if (dl) {
+    const late = quote(cfg, { ...input, payDate: addDays(dl, 1) })
+    const d = late.total - base.total
+    if (d > 0) out.push({ kind: 'earlyBird', title: `${md(dl)}前缴费享早报价`, detail: `${md(dl)}之后缴费需付 ${late.total} 元，多付 ${d} 元`,
+      input: { ...input, payDate: addDays(dl, 1) }, quote: late, extraPay: d })
+  }
+  return out
+}

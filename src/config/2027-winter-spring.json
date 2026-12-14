@@ -1,0 +1,1533 @@
+{
+  "version": "2027-寒春-v1",
+  "title": "2027 寒春价格",
+  "rounding": {
+    "mode": "floor",
+    "at": "end"
+  },
+  "grades": [
+    {
+      "id": "p1",
+      "name": "一年级",
+      "stage": "primary"
+    },
+    {
+      "id": "p2",
+      "name": "二年级",
+      "stage": "primary"
+    },
+    {
+      "id": "p3",
+      "name": "三年级",
+      "stage": "primary"
+    },
+    {
+      "id": "p4",
+      "name": "四年级",
+      "stage": "primary"
+    },
+    {
+      "id": "p5",
+      "name": "五年级",
+      "stage": "primary"
+    },
+    {
+      "id": "p6",
+      "name": "六年级",
+      "stage": "primary"
+    },
+    {
+      "id": "g7",
+      "name": "初一",
+      "stage": "junior"
+    },
+    {
+      "id": "g8",
+      "name": "初二",
+      "stage": "junior"
+    },
+    {
+      "id": "g9",
+      "name": "初三",
+      "stage": "junior"
+    },
+    {
+      "id": "g10",
+      "name": "高一",
+      "stage": "senior"
+    },
+    {
+      "id": "g11",
+      "name": "高二",
+      "stage": "senior"
+    },
+    {
+      "id": "g12",
+      "name": "高三",
+      "stage": "senior"
+    }
+  ],
+  "personalModes": [
+    {
+      "id": "1v1",
+      "name": "一对一"
+    },
+    {
+      "id": "1v2",
+      "name": "一对二"
+    },
+    {
+      "id": "1v3",
+      "name": "一对三"
+    },
+    {
+      "id": "1v4",
+      "name": "一对四"
+    },
+    {
+      "id": "1v5",
+      "name": "一对五"
+    },
+    {
+      "id": "group",
+      "name": "小组课（3-6人）"
+    }
+  ],
+  "courses": [
+    {
+      "id": "p3-spring-思维数学",
+      "grade": "p3",
+      "term": "spring",
+      "subject": "思维数学",
+      "name": "三年级春季思维数学",
+      "lessons": 16,
+      "unitPrice": 100,
+      "promo": true,
+      "countsForMulti": true
+    },
+    {
+      "id": "p4-winter-思维数学",
+      "grade": "p4",
+      "term": "winter",
+      "subject": "思维数学",
+      "name": "四年级寒假思维数学",
+      "lessons": 9,
+      "unitPrice": 100,
+      "promo": true,
+      "countsForMulti": true
+    },
+    {
+      "id": "p4-spring-思维数学",
+      "grade": "p4",
+      "term": "spring",
+      "subject": "思维数学",
+      "name": "四年级春季思维数学",
+      "lessons": 15,
+      "unitPrice": 100,
+      "promo": true,
+      "countsForMulti": true
+    },
+    {
+      "id": "p5-winter-思维数学",
+      "grade": "p5",
+      "term": "winter",
+      "subject": "思维数学",
+      "name": "五年级寒假思维数学",
+      "lessons": 9,
+      "unitPrice": 100,
+      "promo": true,
+      "countsForMulti": true
+    },
+    {
+      "id": "p5-winter-阅读理解与写作",
+      "grade": "p5",
+      "term": "winter",
+      "subject": "阅读理解与写作",
+      "name": "五年级寒假阅读理解与写作",
+      "lessons": 9,
+      "unitPrice": 100,
+      "promo": true,
+      "countsForMulti": true
+    },
+    {
+      "id": "p5-spring-思维数学",
+      "grade": "p5",
+      "term": "spring",
+      "subject": "思维数学",
+      "name": "五年级春季思维数学",
+      "lessons": 16,
+      "unitPrice": 100,
+      "promo": true,
+      "countsForMulti": true
+    },
+    {
+      "id": "p5-spring-阅读理解与写作",
+      "grade": "p5",
+      "term": "spring",
+      "subject": "阅读理解与写作",
+      "name": "五年级春季阅读理解与写作",
+      "lessons": 16,
+      "unitPrice": 100,
+      "promo": true,
+      "countsForMulti": true
+    },
+    {
+      "id": "p4-spring-英语语法与阅读",
+      "grade": "p4",
+      "term": "spring",
+      "subject": "英语语法与阅读",
+      "name": "四年级春季英语语法与阅读",
+      "lessons": 15,
+      "unitPrice": 100,
+      "promo": true,
+      "countsForMulti": false
+    },
+    {
+      "id": "p5-spring-英语语法与阅读",
+      "grade": "p5",
+      "term": "spring",
+      "subject": "英语语法与阅读",
+      "name": "五年级春季英语语法与阅读",
+      "lessons": 15,
+      "unitPrice": 100,
+      "promo": true,
+      "countsForMulti": false
+    },
+    {
+      "id": "p6-spring-英语语法与阅读",
+      "grade": "p6",
+      "term": "spring",
+      "subject": "英语语法与阅读",
+      "name": "六年级春季英语语法与阅读",
+      "lessons": 15,
+      "unitPrice": 100,
+      "promo": true,
+      "countsForMulti": false
+    },
+    {
+      "id": "g7-winter-语文",
+      "grade": "g7",
+      "term": "winter",
+      "subject": "语文",
+      "name": "初一寒假语文",
+      "lessons": 15,
+      "unitPrice": 100,
+      "promo": true,
+      "countsForMulti": true
+    },
+    {
+      "id": "g7-winter-数学",
+      "grade": "g7",
+      "term": "winter",
+      "subject": "数学",
+      "name": "初一寒假数学",
+      "lessons": 15,
+      "unitPrice": 100,
+      "promo": true,
+      "countsForMulti": true
+    },
+    {
+      "id": "g7-winter-英语",
+      "grade": "g7",
+      "term": "winter",
+      "subject": "英语",
+      "name": "初一寒假英语",
+      "lessons": 15,
+      "unitPrice": 100,
+      "promo": true,
+      "countsForMulti": true
+    },
+    {
+      "id": "g7-winter-物理",
+      "grade": "g7",
+      "term": "winter",
+      "subject": "物理",
+      "name": "初一寒假物理",
+      "lessons": 15,
+      "unitPrice": 100,
+      "promo": true,
+      "countsForMulti": true
+    },
+    {
+      "id": "g7-winter-化学",
+      "grade": "g7",
+      "term": "winter",
+      "subject": "化学",
+      "name": "初一寒假化学",
+      "lessons": 15,
+      "unitPrice": 100,
+      "promo": true,
+      "countsForMulti": true
+    },
+    {
+      "id": "g7-spring-语文",
+      "grade": "g7",
+      "term": "spring",
+      "subject": "语文",
+      "name": "初一春季语文",
+      "lessons": 18,
+      "unitPrice": 100,
+      "promo": true,
+      "countsForMulti": true
+    },
+    {
+      "id": "g7-spring-数学",
+      "grade": "g7",
+      "term": "spring",
+      "subject": "数学",
+      "name": "初一春季数学",
+      "lessons": 18,
+      "unitPrice": 100,
+      "promo": true,
+      "countsForMulti": true
+    },
+    {
+      "id": "g7-spring-英语",
+      "grade": "g7",
+      "term": "spring",
+      "subject": "英语",
+      "name": "初一春季英语",
+      "lessons": 18,
+      "unitPrice": 100,
+      "promo": true,
+      "countsForMulti": true
+    },
+    {
+      "id": "g7-spring-物理",
+      "grade": "g7",
+      "term": "spring",
+      "subject": "物理",
+      "name": "初一春季物理",
+      "lessons": 18,
+      "unitPrice": 100,
+      "promo": true,
+      "countsForMulti": true
+    },
+    {
+      "id": "g7-winter-校长班数学",
+      "grade": "g7",
+      "term": "winter",
+      "subject": "数学",
+      "name": "初一寒假校长班数学",
+      "lessons": 15,
+      "unitPrice": 160,
+      "promo": false,
+      "countsForMulti": false,
+      "note": "校长班，不参加任何优惠活动"
+    },
+    {
+      "id": "g7-spring-校长班数学",
+      "grade": "g7",
+      "term": "spring",
+      "subject": "数学",
+      "name": "初一春季校长班数学",
+      "lessons": 18,
+      "unitPrice": 160,
+      "promo": false,
+      "countsForMulti": false,
+      "note": "校长班，不参加任何优惠活动"
+    },
+    {
+      "id": "g8-winter-语文",
+      "grade": "g8",
+      "term": "winter",
+      "subject": "语文",
+      "name": "初二寒假语文",
+      "lessons": 15,
+      "unitPrice": 110,
+      "promo": true,
+      "countsForMulti": true
+    },
+    {
+      "id": "g8-winter-数学",
+      "grade": "g8",
+      "term": "winter",
+      "subject": "数学",
+      "name": "初二寒假数学",
+      "lessons": 15,
+      "unitPrice": 110,
+      "promo": true,
+      "countsForMulti": true
+    },
+    {
+      "id": "g8-winter-英语",
+      "grade": "g8",
+      "term": "winter",
+      "subject": "英语",
+      "name": "初二寒假英语",
+      "lessons": 15,
+      "unitPrice": 110,
+      "promo": true,
+      "countsForMulti": true
+    },
+    {
+      "id": "g8-winter-物理",
+      "grade": "g8",
+      "term": "winter",
+      "subject": "物理",
+      "name": "初二寒假物理",
+      "lessons": 15,
+      "unitPrice": 110,
+      "promo": true,
+      "countsForMulti": true
+    },
+    {
+      "id": "g8-winter-化学",
+      "grade": "g8",
+      "term": "winter",
+      "subject": "化学",
+      "name": "初二寒假化学",
+      "lessons": 15,
+      "unitPrice": 110,
+      "promo": true,
+      "countsForMulti": true
+    },
+    {
+      "id": "g8-spring-语文",
+      "grade": "g8",
+      "term": "spring",
+      "subject": "语文",
+      "name": "初二春季语文",
+      "lessons": 18,
+      "unitPrice": 110,
+      "promo": true,
+      "countsForMulti": true
+    },
+    {
+      "id": "g8-spring-数学",
+      "grade": "g8",
+      "term": "spring",
+      "subject": "数学",
+      "name": "初二春季数学",
+      "lessons": 18,
+      "unitPrice": 110,
+      "promo": true,
+      "countsForMulti": true
+    },
+    {
+      "id": "g8-spring-英语",
+      "grade": "g8",
+      "term": "spring",
+      "subject": "英语",
+      "name": "初二春季英语",
+      "lessons": 18,
+      "unitPrice": 110,
+      "promo": true,
+      "countsForMulti": true
+    },
+    {
+      "id": "g8-spring-物理",
+      "grade": "g8",
+      "term": "spring",
+      "subject": "物理",
+      "name": "初二春季物理",
+      "lessons": 18,
+      "unitPrice": 110,
+      "promo": true,
+      "countsForMulti": true
+    },
+    {
+      "id": "g8-spring-化学",
+      "grade": "g8",
+      "term": "spring",
+      "subject": "化学",
+      "name": "初二春季化学",
+      "lessons": 18,
+      "unitPrice": 110,
+      "promo": true,
+      "countsForMulti": true
+    },
+    {
+      "id": "g8-winter-校长班数学",
+      "grade": "g8",
+      "term": "winter",
+      "subject": "数学",
+      "name": "初二寒假校长班数学",
+      "lessons": 15,
+      "unitPrice": 180,
+      "promo": false,
+      "countsForMulti": false,
+      "note": "校长班，不参加任何优惠活动"
+    },
+    {
+      "id": "g8-spring-校长班数学",
+      "grade": "g8",
+      "term": "spring",
+      "subject": "数学",
+      "name": "初二春季校长班数学",
+      "lessons": 18,
+      "unitPrice": 180,
+      "promo": false,
+      "countsForMulti": false,
+      "note": "校长班，不参加任何优惠活动"
+    },
+    {
+      "id": "g9-winter-语文",
+      "grade": "g9",
+      "term": "winter",
+      "subject": "语文",
+      "name": "初三寒假语文",
+      "lessons": 15,
+      "unitPrice": 120,
+      "promo": true,
+      "countsForMulti": true
+    },
+    {
+      "id": "g9-winter-数学",
+      "grade": "g9",
+      "term": "winter",
+      "subject": "数学",
+      "name": "初三寒假数学",
+      "lessons": 15,
+      "unitPrice": 120,
+      "promo": true,
+      "countsForMulti": true
+    },
+    {
+      "id": "g9-winter-英语",
+      "grade": "g9",
+      "term": "winter",
+      "subject": "英语",
+      "name": "初三寒假英语",
+      "lessons": 15,
+      "unitPrice": 120,
+      "promo": true,
+      "countsForMulti": true
+    },
+    {
+      "id": "g9-winter-物理",
+      "grade": "g9",
+      "term": "winter",
+      "subject": "物理",
+      "name": "初三寒假物理",
+      "lessons": 15,
+      "unitPrice": 120,
+      "promo": true,
+      "countsForMulti": true
+    },
+    {
+      "id": "g9-winter-化学",
+      "grade": "g9",
+      "term": "winter",
+      "subject": "化学",
+      "name": "初三寒假化学",
+      "lessons": 15,
+      "unitPrice": 120,
+      "promo": true,
+      "countsForMulti": true
+    },
+    {
+      "id": "g9-spring-语文",
+      "grade": "g9",
+      "term": "spring",
+      "subject": "语文",
+      "name": "初三春季语文",
+      "lessons": 15,
+      "unitPrice": 120,
+      "promo": true,
+      "countsForMulti": true
+    },
+    {
+      "id": "g9-spring-数学",
+      "grade": "g9",
+      "term": "spring",
+      "subject": "数学",
+      "name": "初三春季数学",
+      "lessons": 15,
+      "unitPrice": 120,
+      "promo": true,
+      "countsForMulti": true
+    },
+    {
+      "id": "g9-spring-英语",
+      "grade": "g9",
+      "term": "spring",
+      "subject": "英语",
+      "name": "初三春季英语",
+      "lessons": 15,
+      "unitPrice": 120,
+      "promo": true,
+      "countsForMulti": true
+    },
+    {
+      "id": "g9-spring-物理",
+      "grade": "g9",
+      "term": "spring",
+      "subject": "物理",
+      "name": "初三春季物理",
+      "lessons": 15,
+      "unitPrice": 120,
+      "promo": true,
+      "countsForMulti": true
+    },
+    {
+      "id": "g9-spring-化学",
+      "grade": "g9",
+      "term": "spring",
+      "subject": "化学",
+      "name": "初三春季化学",
+      "lessons": 15,
+      "unitPrice": 120,
+      "promo": true,
+      "countsForMulti": true
+    },
+    {
+      "id": "g9-winter-校长班数学",
+      "grade": "g9",
+      "term": "winter",
+      "subject": "数学",
+      "name": "初三寒假校长班数学",
+      "lessons": 15,
+      "unitPrice": 200,
+      "promo": false,
+      "countsForMulti": false,
+      "note": "校长班，不参加任何优惠活动"
+    },
+    {
+      "id": "g9-spring-校长班数学",
+      "grade": "g9",
+      "term": "spring",
+      "subject": "数学",
+      "name": "初三春季校长班数学",
+      "lessons": 15,
+      "unitPrice": 200,
+      "promo": false,
+      "countsForMulti": false,
+      "note": "校长班，不参加任何优惠活动"
+    },
+    {
+      "id": "g9-camp-物理自招集训",
+      "grade": "g9",
+      "term": "camp",
+      "subject": "物理自招集训",
+      "name": "初三物理自招集训",
+      "lessons": 1,
+      "unitPrice": 900,
+      "promo": false,
+      "countsForMulti": false,
+      "note": "集训独立计价"
+    },
+    {
+      "id": "g9-camp-化学自招集训",
+      "grade": "g9",
+      "term": "camp",
+      "subject": "化学自招集训",
+      "name": "初三化学自招集训",
+      "lessons": 1,
+      "unitPrice": 900,
+      "promo": false,
+      "countsForMulti": false,
+      "note": "集训独立计价"
+    },
+    {
+      "id": "g9-camp-中考语数英集训",
+      "grade": "g9",
+      "term": "camp",
+      "subject": "中考语数英集训",
+      "name": "初三中考语数英集训（三科）",
+      "lessons": 1,
+      "unitPrice": 2160,
+      "promo": false,
+      "countsForMulti": false,
+      "note": "集训独立计价"
+    },
+    {
+      "id": "g10-winter-化学",
+      "grade": "g10",
+      "term": "winter",
+      "subject": "化学",
+      "name": "高一寒假化学",
+      "lessons": 12,
+      "unitPrice": 160,
+      "promo": true,
+      "countsForMulti": true
+    },
+    {
+      "id": "g10-winter-物理",
+      "grade": "g10",
+      "term": "winter",
+      "subject": "物理",
+      "name": "高一寒假物理",
+      "lessons": 12,
+      "unitPrice": 160,
+      "promo": true,
+      "countsForMulti": true
+    },
+    {
+      "id": "g10-winter-数学",
+      "grade": "g10",
+      "term": "winter",
+      "subject": "数学",
+      "name": "高一寒假数学",
+      "lessons": 12,
+      "unitPrice": 160,
+      "promo": true,
+      "countsForMulti": true
+    },
+    {
+      "id": "g10-winter-英语",
+      "grade": "g10",
+      "term": "winter",
+      "subject": "英语",
+      "name": "高一寒假英语",
+      "lessons": 12,
+      "unitPrice": 160,
+      "promo": true,
+      "countsForMulti": true
+    },
+    {
+      "id": "g10-spring-数学",
+      "grade": "g10",
+      "term": "spring",
+      "subject": "数学",
+      "name": "高一春季数学",
+      "lessons": 19,
+      "unitPrice": 160,
+      "promo": true,
+      "countsForMulti": true
+    },
+    {
+      "id": "g11-winter-化学",
+      "grade": "g11",
+      "term": "winter",
+      "subject": "化学",
+      "name": "高二寒假化学",
+      "lessons": 12,
+      "unitPrice": 160,
+      "promo": true,
+      "countsForMulti": true
+    },
+    {
+      "id": "g11-winter-物理",
+      "grade": "g11",
+      "term": "winter",
+      "subject": "物理",
+      "name": "高二寒假物理",
+      "lessons": 12,
+      "unitPrice": 160,
+      "promo": true,
+      "countsForMulti": true
+    },
+    {
+      "id": "g11-winter-数学",
+      "grade": "g11",
+      "term": "winter",
+      "subject": "数学",
+      "name": "高二寒假数学",
+      "lessons": 12,
+      "unitPrice": 160,
+      "promo": true,
+      "countsForMulti": true
+    },
+    {
+      "id": "g11-winter-英语",
+      "grade": "g11",
+      "term": "winter",
+      "subject": "英语",
+      "name": "高二寒假英语",
+      "lessons": 12,
+      "unitPrice": 160,
+      "promo": true,
+      "countsForMulti": true
+    },
+    {
+      "id": "g11-spring-数学",
+      "grade": "g11",
+      "term": "spring",
+      "subject": "数学",
+      "name": "高二春季数学",
+      "lessons": 19,
+      "unitPrice": 160,
+      "promo": true,
+      "countsForMulti": true
+    },
+    {
+      "id": "g12-winter-数学",
+      "grade": "g12",
+      "term": "winter",
+      "subject": "数学",
+      "name": "高三寒假数学冲刺班",
+      "lessons": 8,
+      "unitPrice": 200,
+      "promo": true,
+      "countsForMulti": true
+    },
+    {
+      "id": "g12-spring-数学",
+      "grade": "g12",
+      "term": "spring",
+      "subject": "数学",
+      "name": "高三春季数学培优班",
+      "lessons": 14,
+      "unitPrice": 200,
+      "promo": true,
+      "countsForMulti": true
+    },
+    {
+      "id": "g12-spring-数学春考",
+      "grade": "g12",
+      "term": "spring",
+      "subject": "数学春考",
+      "name": "高三数学春考班",
+      "lessons": 11,
+      "unitPrice": 200,
+      "promo": true,
+      "countsForMulti": false
+    }
+  ],
+  "personalPrices": [
+    {
+      "grade": "p1",
+      "mode": "1v1",
+      "hourly": 180
+    },
+    {
+      "grade": "p1",
+      "mode": "1v2",
+      "hourly": 140
+    },
+    {
+      "grade": "p1",
+      "mode": "1v3",
+      "hourly": 130
+    },
+    {
+      "grade": "p1",
+      "mode": "1v4",
+      "hourly": 120
+    },
+    {
+      "grade": "p1",
+      "mode": "1v5",
+      "hourly": 110
+    },
+    {
+      "grade": "p1",
+      "mode": "group",
+      "hourly": 100
+    },
+    {
+      "grade": "p2",
+      "mode": "1v1",
+      "hourly": 180
+    },
+    {
+      "grade": "p2",
+      "mode": "1v2",
+      "hourly": 140
+    },
+    {
+      "grade": "p2",
+      "mode": "1v3",
+      "hourly": 130
+    },
+    {
+      "grade": "p2",
+      "mode": "1v4",
+      "hourly": 120
+    },
+    {
+      "grade": "p2",
+      "mode": "1v5",
+      "hourly": 110
+    },
+    {
+      "grade": "p2",
+      "mode": "group",
+      "hourly": 100
+    },
+    {
+      "grade": "p3",
+      "mode": "1v1",
+      "hourly": 180
+    },
+    {
+      "grade": "p3",
+      "mode": "1v2",
+      "hourly": 140
+    },
+    {
+      "grade": "p3",
+      "mode": "1v3",
+      "hourly": 130
+    },
+    {
+      "grade": "p3",
+      "mode": "1v4",
+      "hourly": 120
+    },
+    {
+      "grade": "p3",
+      "mode": "1v5",
+      "hourly": 110
+    },
+    {
+      "grade": "p3",
+      "mode": "group",
+      "hourly": 100
+    },
+    {
+      "grade": "p4",
+      "mode": "1v1",
+      "hourly": 180
+    },
+    {
+      "grade": "p4",
+      "mode": "1v2",
+      "hourly": 140
+    },
+    {
+      "grade": "p4",
+      "mode": "1v3",
+      "hourly": 130
+    },
+    {
+      "grade": "p4",
+      "mode": "1v4",
+      "hourly": 120
+    },
+    {
+      "grade": "p4",
+      "mode": "1v5",
+      "hourly": 110
+    },
+    {
+      "grade": "p4",
+      "mode": "group",
+      "hourly": 100
+    },
+    {
+      "grade": "p5",
+      "mode": "1v1",
+      "hourly": 180
+    },
+    {
+      "grade": "p5",
+      "mode": "1v2",
+      "hourly": 140
+    },
+    {
+      "grade": "p5",
+      "mode": "1v3",
+      "hourly": 130
+    },
+    {
+      "grade": "p5",
+      "mode": "1v4",
+      "hourly": 120
+    },
+    {
+      "grade": "p5",
+      "mode": "1v5",
+      "hourly": 110
+    },
+    {
+      "grade": "p5",
+      "mode": "group",
+      "hourly": 100
+    },
+    {
+      "grade": "p6",
+      "mode": "1v1",
+      "hourly": 180
+    },
+    {
+      "grade": "p6",
+      "mode": "1v2",
+      "hourly": 140
+    },
+    {
+      "grade": "p6",
+      "mode": "1v3",
+      "hourly": 130
+    },
+    {
+      "grade": "p6",
+      "mode": "1v4",
+      "hourly": 120
+    },
+    {
+      "grade": "p6",
+      "mode": "1v5",
+      "hourly": 110
+    },
+    {
+      "grade": "p6",
+      "mode": "group",
+      "hourly": 100
+    },
+    {
+      "grade": "g7",
+      "mode": "1v1",
+      "hourly": 220
+    },
+    {
+      "grade": "g7",
+      "mode": "1v2",
+      "hourly": 170
+    },
+    {
+      "grade": "g7",
+      "mode": "1v3",
+      "hourly": 160
+    },
+    {
+      "grade": "g7",
+      "mode": "1v4",
+      "hourly": 150
+    },
+    {
+      "grade": "g7",
+      "mode": "1v5",
+      "hourly": 140
+    },
+    {
+      "grade": "g7",
+      "mode": "group",
+      "hourly": 130
+    },
+    {
+      "grade": "g8",
+      "mode": "1v1",
+      "hourly": 240
+    },
+    {
+      "grade": "g8",
+      "mode": "1v2",
+      "hourly": 170
+    },
+    {
+      "grade": "g8",
+      "mode": "1v3",
+      "hourly": 160
+    },
+    {
+      "grade": "g8",
+      "mode": "1v4",
+      "hourly": 150
+    },
+    {
+      "grade": "g8",
+      "mode": "1v5",
+      "hourly": 140
+    },
+    {
+      "grade": "g8",
+      "mode": "group",
+      "hourly": 130
+    },
+    {
+      "grade": "g9",
+      "mode": "1v1",
+      "hourly": 260
+    },
+    {
+      "grade": "g9",
+      "mode": "1v2",
+      "hourly": 190
+    },
+    {
+      "grade": "g9",
+      "mode": "1v3",
+      "hourly": 180
+    },
+    {
+      "grade": "g9",
+      "mode": "1v4",
+      "hourly": 170
+    },
+    {
+      "grade": "g9",
+      "mode": "1v5",
+      "hourly": 160
+    },
+    {
+      "grade": "g9",
+      "mode": "group",
+      "hourly": 150
+    },
+    {
+      "grade": "g10",
+      "mode": "1v1",
+      "hourly": 300
+    },
+    {
+      "grade": "g10",
+      "mode": "1v2",
+      "hourly": 210
+    },
+    {
+      "grade": "g10",
+      "mode": "1v3",
+      "hourly": 200
+    },
+    {
+      "grade": "g10",
+      "mode": "1v4",
+      "hourly": 190
+    },
+    {
+      "grade": "g10",
+      "mode": "1v5",
+      "hourly": 180
+    },
+    {
+      "grade": "g10",
+      "mode": "group",
+      "hourly": 170
+    },
+    {
+      "grade": "g11",
+      "mode": "1v1",
+      "hourly": 300
+    },
+    {
+      "grade": "g11",
+      "mode": "1v2",
+      "hourly": 210
+    },
+    {
+      "grade": "g11",
+      "mode": "1v3",
+      "hourly": 200
+    },
+    {
+      "grade": "g11",
+      "mode": "1v4",
+      "hourly": 190
+    },
+    {
+      "grade": "g11",
+      "mode": "1v5",
+      "hourly": 180
+    },
+    {
+      "grade": "g11",
+      "mode": "group",
+      "hourly": 170
+    },
+    {
+      "grade": "g12",
+      "mode": "1v1",
+      "hourly": 340
+    },
+    {
+      "grade": "g12",
+      "mode": "1v2",
+      "hourly": 230
+    },
+    {
+      "grade": "g12",
+      "mode": "1v3",
+      "hourly": 220
+    },
+    {
+      "grade": "g12",
+      "mode": "1v4",
+      "hourly": 210
+    },
+    {
+      "grade": "g12",
+      "mode": "1v5",
+      "hourly": 200
+    },
+    {
+      "grade": "g12",
+      "mode": "group",
+      "hourly": 190
+    }
+  ],
+  "rules": [
+    {
+      "type": "multiSubject",
+      "name": "五年级寒假多科价",
+      "grade": "p5",
+      "term": "winter",
+      "until": "2027-01-25",
+      "tiers": [
+        {
+          "minSubjects": 1,
+          "unitPrice": 100
+        },
+        {
+          "minSubjects": 2,
+          "unitPrice": 96
+        }
+      ]
+    },
+    {
+      "type": "multiSubject",
+      "name": "五年级春季多科价",
+      "grade": "p5",
+      "term": "spring",
+      "until": "2027-02-28",
+      "tiers": [
+        {
+          "minSubjects": 1,
+          "unitPrice": 100
+        },
+        {
+          "minSubjects": 2,
+          "unitPrice": 96
+        }
+      ]
+    },
+    {
+      "type": "multiSubject",
+      "name": "寒假多科价",
+      "grade": "g7",
+      "term": "winter",
+      "until": "2027-01-25",
+      "tiers": [
+        {
+          "minSubjects": 1,
+          "unitPrice": 100
+        },
+        {
+          "minSubjects": 2,
+          "unitPrice": 96
+        },
+        {
+          "minSubjects": 3,
+          "unitPrice": 92
+        }
+      ]
+    },
+    {
+      "type": "multiSubject",
+      "name": "春季多科价",
+      "grade": "g7",
+      "term": "spring",
+      "until": "2027-02-28",
+      "tiers": [
+        {
+          "minSubjects": 1,
+          "unitPrice": 100
+        },
+        {
+          "minSubjects": 2,
+          "unitPrice": 96
+        },
+        {
+          "minSubjects": 3,
+          "unitPrice": 92
+        }
+      ]
+    },
+    {
+      "type": "multiSubject",
+      "name": "寒假多科价",
+      "grade": "g8",
+      "term": "winter",
+      "until": "2027-01-25",
+      "tiers": [
+        {
+          "minSubjects": 1,
+          "unitPrice": 110
+        },
+        {
+          "minSubjects": 2,
+          "unitPrice": 106
+        },
+        {
+          "minSubjects": 3,
+          "unitPrice": 102
+        }
+      ]
+    },
+    {
+      "type": "multiSubject",
+      "name": "春季多科价",
+      "grade": "g8",
+      "term": "spring",
+      "until": "2027-02-28",
+      "tiers": [
+        {
+          "minSubjects": 1,
+          "unitPrice": 110
+        },
+        {
+          "minSubjects": 2,
+          "unitPrice": 106
+        },
+        {
+          "minSubjects": 3,
+          "unitPrice": 102
+        }
+      ]
+    },
+    {
+      "type": "multiSubject",
+      "name": "寒假多科价",
+      "grade": "g9",
+      "term": "winter",
+      "until": "2027-01-25",
+      "tiers": [
+        {
+          "minSubjects": 1,
+          "unitPrice": 120
+        },
+        {
+          "minSubjects": 2,
+          "unitPrice": 116
+        },
+        {
+          "minSubjects": 3,
+          "unitPrice": 112
+        }
+      ]
+    },
+    {
+      "type": "multiSubject",
+      "name": "春季多科价",
+      "grade": "g9",
+      "term": "spring",
+      "until": "2027-02-28",
+      "tiers": [
+        {
+          "minSubjects": 1,
+          "unitPrice": 120
+        },
+        {
+          "minSubjects": 2,
+          "unitPrice": 116
+        },
+        {
+          "minSubjects": 3,
+          "unitPrice": 112
+        }
+      ]
+    },
+    {
+      "type": "multiSubject",
+      "name": "寒假多科价",
+      "grade": "g10",
+      "term": "winter",
+      "until": "2027-01-31",
+      "tiers": [
+        {
+          "minSubjects": 1,
+          "unitPrice": 160
+        },
+        {
+          "minSubjects": 2,
+          "unitPrice": 156
+        },
+        {
+          "minSubjects": 3,
+          "unitPrice": 152
+        }
+      ]
+    },
+    {
+      "type": "multiSubject",
+      "name": "寒假多科价",
+      "grade": "g11",
+      "term": "winter",
+      "until": "2027-01-31",
+      "tiers": [
+        {
+          "minSubjects": 1,
+          "unitPrice": 160
+        },
+        {
+          "minSubjects": 2,
+          "unitPrice": 156
+        },
+        {
+          "minSubjects": 3,
+          "unitPrice": 152
+        }
+      ]
+    },
+    {
+      "type": "coursePrice",
+      "name": "春季英语整期优惠价",
+      "courseId": "p4-spring-英语语法与阅读",
+      "total": 1380,
+      "until": "2027-03-07"
+    },
+    {
+      "type": "coursePrice",
+      "name": "春季英语整期优惠价",
+      "courseId": "p5-spring-英语语法与阅读",
+      "total": 1380,
+      "until": "2027-03-07"
+    },
+    {
+      "type": "coursePrice",
+      "name": "春季英语整期优惠价",
+      "courseId": "p6-spring-英语语法与阅读",
+      "total": 1380,
+      "until": "2027-03-07"
+    },
+    {
+      "type": "coursePrice",
+      "name": "高一春季数学优惠价 156 元/节",
+      "courseId": "g10-spring-数学",
+      "total": 2964,
+      "until": "2027-02-28"
+    },
+    {
+      "type": "coursePrice",
+      "name": "高三寒假冲刺优惠价",
+      "courseId": "g12-winter-数学",
+      "total": 1500,
+      "until": "2027-02-01"
+    },
+    {
+      "type": "coursePrice",
+      "name": "自招集训单科优惠价",
+      "courseId": "g9-camp-物理自招集训",
+      "total": 800,
+      "until": "2027-04-25"
+    },
+    {
+      "type": "coursePrice",
+      "name": "自招集训单科优惠价",
+      "courseId": "g9-camp-化学自招集训",
+      "total": 800,
+      "until": "2027-04-25"
+    },
+    {
+      "type": "bundle",
+      "name": "物化自招集训两科优惠价",
+      "courseIds": [
+        "g9-camp-物理自招集训",
+        "g9-camp-化学自招集训"
+      ],
+      "total": 1500,
+      "until": "2027-04-25"
+    },
+    {
+      "type": "coursePrice",
+      "name": "语数英三科打包价",
+      "courseId": "g9-camp-中考语数英集训",
+      "total": 1860,
+      "until": "2027-05-30"
+    },
+    {
+      "type": "earlyBird",
+      "name": "早报",
+      "grades": [
+        "p3",
+        "p4",
+        "p5",
+        "p6"
+      ],
+      "terms": [
+        "winter",
+        "spring"
+      ],
+      "rate": 0.92,
+      "until": "2026-12-20"
+    },
+    {
+      "type": "earlyBird",
+      "name": "早报",
+      "grades": [
+        "g7",
+        "g10"
+      ],
+      "terms": [
+        "winter",
+        "spring"
+      ],
+      "rate": 0.92,
+      "until": "2027-01-10"
+    },
+    {
+      "type": "earlyBird",
+      "name": "早报",
+      "grades": [
+        "g8",
+        "g11"
+      ],
+      "terms": [
+        "winter",
+        "spring"
+      ],
+      "rate": 0.92,
+      "until": "2026-12-31"
+    },
+    {
+      "type": "earlyBird",
+      "name": "早报",
+      "grades": [
+        "g9",
+        "g12"
+      ],
+      "terms": [
+        "winter",
+        "spring"
+      ],
+      "rate": 0.92,
+      "until": "2026-12-27"
+    },
+    {
+      "type": "crossTerm",
+      "name": "同科寒春连报",
+      "grades": [
+        "p4",
+        "p5",
+        "g7",
+        "g8",
+        "g9"
+      ],
+      "terms": [
+        "winter",
+        "spring"
+      ],
+      "rate": 0.95,
+      "until": "2027-01-25"
+    },
+    {
+      "type": "crossTerm",
+      "name": "寒春连报立减",
+      "grades": [
+        "g10",
+        "g11"
+      ],
+      "terms": [
+        "winter",
+        "spring"
+      ],
+      "subjects": [
+        "数学"
+      ],
+      "amountOff": 100,
+      "until": "2027-01-31"
+    },
+    {
+      "type": "crossTerm",
+      "name": "寒春连报立减",
+      "grades": [
+        "g12"
+      ],
+      "terms": [
+        "winter",
+        "spring"
+      ],
+      "subjects": [
+        "数学"
+      ],
+      "amountOff": 180,
+      "until": "2027-02-01"
+    },
+    {
+      "type": "volume",
+      "name": "一次缴费满额",
+      "tiers": [
+        {
+          "minHours": 20,
+          "rate": 0.96
+        },
+        {
+          "minHours": 60,
+          "rate": 0.92
+        }
+      ],
+      "poolWithinStage": false
+    }
+  ]
+}
