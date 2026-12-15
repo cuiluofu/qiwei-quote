@@ -144,18 +144,21 @@ const toShow = computed(() => plans.value.length ? plans.value : (empty.value ? 
 // ---------- 复制文字 ----------
 async function copyText() {
   if (!toShow.value.length) return showToast('请先选课')
-  const text = quoteText(cfg.value, toShow.value, gradeName.value, { student: stu.name.trim(), note: note.value, today })
+  const text = quoteText(cfg.value, toShow.value, gradeName.value, { student: stu.name.trim(), note: posterNote.value ? note.value : '', today })
   try { await navigator.clipboard.writeText(text); showSuccessToast('已复制，可直接粘贴发给家长') }
   catch { textToCopy.value = text }
 }
 const textToCopy = ref('')
 const showTextPreview = ref(false)
-const previewText = computed(() => toShow.value.length ? quoteText(cfg.value, toShow.value, gradeName.value, { student: stu.name.trim(), note: note.value, today }) : '')
+const previewText = computed(() => toShow.value.length ? quoteText(cfg.value, toShow.value, gradeName.value, { student: stu.name.trim(), note: posterNote.value ? note.value : '', today }) : '')
 
 // ---------- 海报 ----------
 const posterEl = ref<HTMLElement>()
 const posterImg = ref('')
 const posterBusy = ref(false)
+// 寄语默认不带（学校反馈）；老师打开后记住选择
+const posterNote = ref(localStorage.getItem('qw-poster-note') === '1')
+watch(posterNote, v => localStorage.setItem('qw-poster-note', v ? '1' : '0'))
 const posterDetail = ref(localStorage.getItem('qw-poster-detail') !== '0')
 watch(posterDetail, v => localStorage.setItem('qw-poster-detail', v ? '1' : '0'))
 async function makePoster() {
@@ -163,7 +166,16 @@ async function makePoster() {
   showPosterSet.value = false
   posterBusy.value = true; posterImg.value = ''
   await nextTick()
-  try { posterImg.value = await domToPng(posterEl.value!.firstElementChild as HTMLElement, { scale: 2 }) }
+  try {
+    posterImg.value = await domToPng(posterEl.value!.firstElementChild as HTMLElement, {
+      scale: 2,
+      // 截图库会把页面上算好的高度写死到每个元素上；手机截图时字体略宽一折行，文字就会叠到下一行上。
+      // 有内容的元素一律改回自动高度，多出的行往下顶，而不是叠在一起。
+      onCloneEachNode: (n: Node) => {
+        if (n instanceof HTMLElement && n.childNodes.length && !n.classList.contains('poster')) { n.style.height = 'auto'; n.style.blockSize = 'auto' }
+      },
+    })
+  }
   catch (e) { showToast('生成失败，请重试'); console.error(e) }
   finally { posterBusy.value = false }
 }
@@ -359,9 +371,12 @@ watch(() => toShow.value.map(p => `${p.name}:${p.quote.total}:${p.recommended}`)
           <input v-model="stu.name" class="inp" placeholder="学生姓名（选填）" />
           <input v-model="stu.school" class="inp" placeholder="就读学校（选填）" />
         </div>
-        <div class="note-h"><span>寄语<small>按方案自动生成，可直接改；清空则不印</small></span><a @click="resetNote">恢复推荐文案</a></div>
-        <textarea v-model="note" class="inp note" rows="3" placeholder="寄语（选填），会以引语形式印在海报上" @input="noteEdited = true"></textarea>
-        <div class="presets"><button v-for="n in noteOptions" :key="n" class="preset" @click="addNote(n)">＋ {{ n }}</button></div>
+        <label class="switch-row"><span>附带寄语<small>海报底部一段老师的话，按方案自动生成，可改</small></span><van-switch v-model="posterNote" size="20" /></label>
+        <template v-if="posterNote">
+          <div class="note-h"><span>寄语<small>可直接改；清空则不印</small></span><a @click="resetNote">恢复推荐文案</a></div>
+          <textarea v-model="note" class="inp note" rows="3" placeholder="寄语，会以引语形式印在海报上" @input="noteEdited = true"></textarea>
+          <div class="presets"><button v-for="n in noteOptions" :key="n" class="preset" @click="addNote(n)">＋ {{ n }}</button></div>
+        </template>
         <label class="switch-row"><span>附带计算明细<small>家长能看到每门课怎么算的</small></span><van-switch v-model="posterDetail" size="20" /></label>
         <button class="btn-primary block" @click="makePoster">生成海报图片</button>
         <button class="btn-ghost block" @click="showTextPreview = !showTextPreview">{{ showTextPreview ? '收起文字版' : '不发图？用文字版' }}</button>
@@ -383,7 +398,7 @@ watch(() => toShow.value.map(p => `${p.name}:${p.quote.total}:${p.recommended}`)
     <div ref="posterEl" class="offscreen">
       <Poster v-if="posterBusy || posterImg" :cfg="cfg" :plans="toShow" :school="SCHOOL" :grade-name="gradeName"
         :teacher="me.teacher" :phone="me.phone" :today="today" :valid-days="7" :detail="posterDetail"
-        :student="stu.name.trim()" :student-school="stu.school.trim()" :note="note.trim()" />
+        :student="stu.name.trim()" :student-school="stu.school.trim()" :note="posterNote ? note.trim() : ''" />
     </div>
 
     <van-dialog v-model:show="manualDlg.show" title="手动改价" show-cancel-button @confirm="saveManual">

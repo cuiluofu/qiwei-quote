@@ -146,7 +146,7 @@ const shortName = (n: string) => n.replace(props.gradeName, '')
 </template>
 
 <style scoped>
-.poster { width: 750px; background: #f6f1e8; color: #1c1d22; font-family: -apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif; box-sizing: border-box; padding-bottom: 28px; font-variant-numeric: tabular-nums; }
+.poster { width: 750px; background: #f6f1e8; color: #1c1d22; font-family: 'PingFang SC', -apple-system, 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; box-sizing: border-box; padding-bottom: 28px; font-variant-numeric: tabular-nums; }
 .hero { background: radial-gradient(120% 140% at 0% 0%, #2c3350 0%, #151826 60%); color: #fff; padding: 44px 44px 92px; position: relative; }
 .hero::after { content: ''; position: absolute; left: 44px; right: 44px; bottom: 60px; height: 1px; background: linear-gradient(90deg, rgba(212,175,106,.8), rgba(212,175,106,0)); }
 .school { color: #d4af6a; font-size: 22px; letter-spacing: 4px; }
@@ -162,11 +162,13 @@ const shortName = (n: string) => n.replace(props.gradeName, '')
 .pay.mid.long { font-size: 48px; }
 .pay.mid.xlong { font-size: 40px; }
 .cur { font-size: .42em; margin-right: 4px; vertical-align: .15em; }
-.anchor { display: flex; justify-content: center; align-items: center; gap: 14px; font-size: 24px; color: #999; margin-top: 4px; }
+.anchor { display: flex; flex-wrap: nowrap; justify-content: center; align-items: center; gap: 10px 14px; font-size: 24px; line-height: 1.4; color: #999; margin-top: 6px; }
+/* 截图时手机字体可能比页面排版时略宽，单行的短文字一律不折行，避免“折了行却没留高度”而叠在一起 */
+.anchor > span, .save, .fold, .per, .left, .dl-top > span, .dl-sub { white-space: nowrap; }
 .save { background: #d6262c; color: #fff; border-radius: 999px; padding: 4px 16px; font-weight: 700; }
 .save.sm { display: inline-block; font-size: 19px; padding: 3px 12px; margin-top: 6px; }
 .fold { color: #b8892f; border: 1.5px solid #e2c588; border-radius: 999px; padding: 2px 12px; }
-.per { margin-top: 12px; font-size: 22px; color: #666; }
+.per { margin-top: 12px; font-size: 22px; line-height: 1.4; color: #666; }
 .per b { color: #1c1d22; }
 .per.sm { font-size: 18px; margin-top: 8px; }
 .sub { font-size: 21px; color: #9a7b3f; letter-spacing: 2px; margin-bottom: 10px; font-weight: 600; }
@@ -208,9 +210,11 @@ const shortName = (n: string) => n.replace(props.gradeName, '')
 .pd-name span { color: #d6262c; }
 
 .deadline { margin: 4px 32px 20px; border-radius: 24px; padding: 24px 30px; background: linear-gradient(135deg, #1d2133, #2c3350); color: #fff; }
-.dl-top { display: flex; justify-content: space-between; align-items: center; font-size: 27px; font-weight: 700; }
+.dl-top { display: flex; justify-content: space-between; align-items: center; gap: 16px; font-size: 27px; line-height: 1.4; font-weight: 700; }
+.dl-top > span:first-child { flex: 1; min-width: 0; }
+.left { flex-shrink: 0; }
 .left { background: #d4af6a; color: #1d2133; border-radius: 999px; padding: 4px 16px; font-size: 22px; }
-.dl-sub { margin-top: 8px; font-size: 22px; color: rgba(255,255,255,.75); }
+.dl-sub { margin-top: 8px; font-size: 22px; line-height: 1.4; color: rgba(255,255,255,.75); }
 .dl-sub b { color: #ffd27a; }
 
 .note { margin: 0 32px 20px; background: #fffaf0; border: 1.5px solid #ecdcb8; border-radius: 24px; padding: 20px 30px 22px; position: relative; }
