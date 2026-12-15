@@ -1,5 +1,7 @@
 // 把计价结果整理成给家长看的内容：优惠分类汇总、课程摘要、文字报价。海报和文字共用这一份。
 import type { PricingConfig, Quote, QuoteInput } from '../engine/types'
+import { TERMS, termName, TERM_NAME_RE, nextTerm } from '../engine/terms'
+import { active } from '../engine/quote'
 
 export const yuan = (n: number) => n.toLocaleString('zh-CN', { minimumFractionDigits: 0, maximumFractionDigits: 2 })
 export const md = (d: string) => `${+d.slice(5, 7)} 月 ${+d.slice(8, 10)} 日`
@@ -17,7 +19,7 @@ export interface Plan {
 function category(label: string) {
   if (label.startsWith('早报')) return '早报优惠'
   if (label.includes('科价')) return '多科连报优惠'
-  if (label.includes('连报')) return '寒春连报优惠'
+  if (label.includes('连报')) return '同科连报优惠'
   if (label.includes('满额')) return '课时满额优惠'
   if (label.includes('优惠价') || label.includes('打包')) return '整期特价'
   return '其他优惠'
@@ -41,20 +43,19 @@ export function savingsBreakdown(q: Quote): { label: string; amount: number }[] 
     .filter(x => x.amount !== 0).sort((a, b) => b.amount - a.amount)
 }
 
-const TERM: Record<string, string> = { winter: '寒假', spring: '春季', camp: '集训' }
 
 /** “寒假：数学、物理（各 15 节）” 这样的摘要 */
 export function courseSummary(cfg: PricingConfig, input: QuoteInput): string[] {
   const cs = cfg.courses.filter(c => input.courseIds.includes(c.id))
   const out: string[] = []
-  for (const t of ['winter', 'spring', 'camp']) {
+  for (const t of TERMS.map(x => x.id)) {
     const g = cs.filter(c => c.term === t)
     if (!g.length) continue
     const same = g.every(c => c.lessons === g[0].lessons)
-    const names = g.map(c => c.name.replace(/^(初|高|[一二三四五六]年级)?[一二三]?(寒假|春季)?/, '') || c.subject)
+    const names = g.map(c => c.name.replace(/^(初|高|[一二三四五六]年级)?[一二三]?/, '').replace(TERM_NAME_RE, '') || c.subject)
     out.push(same
-      ? `${TERM[t]}：${names.join('、')}（${g.length > 1 ? '各' : ''}${g[0].lessons} 节）`
-      : `${TERM[t]}：${g.map((c, i) => `${names[i]} ${c.lessons} 节`).join('、')}`)
+      ? `${termName(t)}：${names.join('、')}（${g.length > 1 ? '各 ' : ''}${g[0].lessons} 节）`
+      : `${termName(t)}：${g.map((c, i) => `${names[i]} ${c.lessons} 节`).join('、')}`)
   }
   for (const p of input.personal ?? []) {
     const mode = cfg.personalModes.find(m => m.id === p.mode)?.name ?? p.mode
@@ -98,7 +99,7 @@ export function quoteText(cfg: PricingConfig, plans: Plan[], gradeName: string, 
 }
 
 /** 按方案自动生成的“老师寄语”候选句（都来自真实计算结果）。第 1–2 句拼起来作默认寄语。 */
-export function noteCandidates(plans: Plan[], today: string): string[] {
+export function noteCandidates(plans: Plan[], today: string, cfg?: PricingConfig): string[] {
   if (!plans.length) return []
   const out: string[] = []
   const rec = plans.find(p => p.recommended)
@@ -119,10 +120,20 @@ export function noteCandidates(plans: Plan[], today: string): string[] {
     out.push(`${md(p.deadline)}前确认可以少付 ${yuan(p.lateTotal - p.quote.total)} 元${d > 0 ? `，还有 ${d} 天` : d === 0 ? '，今天是最后一天' : ''}，建议尽早定下来。`)
   }
   const cats = savingsBreakdown(p.quote).map(b => b.label)
-  if (cats.includes('寒春连报优惠')) out.push('寒假打基础、春季接着跟，学习不断档，同科连报还多享一重优惠。')
-  else if (p.quote.lines.some(l => /寒假/.test(l.name)) && !p.quote.lines.some(l => /春季/.test(l.name))) out.push('寒假学完建议春季接着跟上，同科寒春连报还能再享优惠，可以一起考虑。')
+  if (cats.includes('同科连报优惠')) out.push('前一期打基础、后一期接着跟，学习不断档，同科连报还多享一重优惠。')
+  else if (cfg) {
+    // 只报了前一期、且确实有对应的同科连报活动时，才建议接着报下一期
+    const sel = cfg.courses.filter(c => p.input.courseIds.includes(c.id) && c.promo)
+    for (const r of cfg.rules) {
+      if (r.type !== 'crossTerm' || !active(r, p.input.payDate)) continue
+      const [a, b] = r.terms
+      if (sel.some(c => c.term === a && r.grades.includes(c.grade)) && !sel.some(c => c.term === b) && nextTerm(a) === b) {
+        out.push(`${termName(a)}学完建议${termName(b)}接着跟上，同科连报还能再享优惠，可以一起考虑。`); break
+      }
+    }
+  }
   if (cats.includes('多科连报优惠')) out.push('几科一起报，每节都更便宜，时间也好统一安排。')
   out.push('孩子的学习情况我会持续跟进，有任何问题随时找我。')
   return out
 }
-export const defaultNote = (plans: Plan[], today: string) => noteCandidates(plans, today).slice(0, 2).join('')
+export const defaultNote = (plans: Plan[], today: string, cfg?: PricingConfig) => noteCandidates(plans, today, cfg).slice(0, 2).join('')

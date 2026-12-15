@@ -15,7 +15,7 @@ const addDays = (d: string, n: number) => {
   return t.toISOString().slice(0, 10)
 }
 const md = (d: string) => `${+d.slice(5, 7)} 月 ${+d.slice(8, 10)} 日`
-const TERM: Record<string, string> = { winter: '寒假', spring: '春季', camp: '集训' }
+import { termName, pairShort } from './terms'
 /** 金额格式：千分位，最多两位小数 */
 export const money = (n: number) => n.toLocaleString('zh-CN', { minimumFractionDigits: 0, maximumFractionDigits: 2 })
 /** 多付/少付的说法，避免出现“多付 -6770 元” */
@@ -64,7 +64,7 @@ export function suggest(cfg: PricingConfig, input: QuoteInput): Suggestion[] {
     const marginal = (x: { c: { lessons: number }; q: Quote }) => (x.q.total - base.total) / Math.max(1, x.c.lessons)
     scored.sort((a, b) => marginal(a) - marginal(b))
     const cand = scored[0].c
-    mk('addSubject', `${TERM[term] ?? ''}再加${cand.subject}，升到 ${have.size + 1} 科价`,
+    mk('addSubject', `${termName(term)}再加${cand.subject}，升到 ${have.size + 1} 科价`,
       (q, d) => [
         `${payPhrase(d)}，多上 ${cand.lessons} 节`,
         d > 0 ? `新增部分平均每节 ${money(+(d / cand.lessons).toFixed(2))} 元` : '',
@@ -73,7 +73,7 @@ export function suggest(cfg: PricingConfig, input: QuoteInput): Suggestion[] {
       { ...input, courseIds: [...input.courseIds, cand.id] })
   }
 
-  // 2. 同科寒春连报
+  // 2. 同科连报（寒+春、暑+秋……按规则里配的两期）
   for (const r of cfg.rules.filter((r): r is CrossTermRule => r.type === 'crossTerm' && active(r, input.payDate))) {
     const [t1, t2] = r.terms
     const add: string[] = []
@@ -93,10 +93,10 @@ export function suggest(cfg: PricingConfig, input: QuoteInput): Suggestion[] {
     const dup = out.find(o => o.kind === 'addSubject' && sameSet(o.input.courseIds, nextIds))
     if (dup) {
       dup.title += '，还能享同科连报'
-      dup.detail += `；寒春同科连报享${perk}`
+      dup.detail += `；${pairShort(r.terms)}同科连报享${perk}`
       continue
     }
-    mk('crossTerm', `同科寒春连报：加报${names}`, (_q, d) => `${payPhrase(d)}，连报科目享${perk}`,
+    mk('crossTerm', `同科${pairShort(r.terms)}连报：加报${names}`, (_q, d) => `${payPhrase(d)}，连报科目享${perk}`,
       { ...input, courseIds: nextIds })
   }
 

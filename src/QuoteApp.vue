@@ -9,6 +9,7 @@ import { quote } from './engine/quote'
 import { suggest, earlyBirdDeadline } from './engine/suggest'
 import { type Plan, yuan, quoteText, savingsBreakdown, daysLeft, foldLabel, md, noteCandidates, defaultNote } from './lib/present'
 import Poster from './components/Poster.vue'
+import { TERMS, TERM_NAME_RE } from './engine/terms'
 
 const cfg = shallowRef<PricingConfig>(bundledConfig())
 const cfgNote = ref('')
@@ -44,9 +45,8 @@ const manual = ref<{ amount: number; reason: string } | undefined>()
 watch(grade, () => { selected.value = []; personal.value = []; manual.value = undefined })
 
 const gradeName = computed(() => cfg.value.grades.find(g => g.id === grade.value)?.name ?? '')
-const TERMS: { id: Term; name: string }[] = [{ id: 'winter', name: '寒假' }, { id: 'spring', name: '春季' }, { id: 'camp', name: '集训' }]
 const coursesOf = (t: Term) => cfg.value.courses.filter(c => c.grade === grade.value && c.term === t)
-const chipName = (n: string) => n.replace(gradeName.value, '').replace(/^(寒假|春季)/, '')
+const chipName = (n: string) => n.replace(gradeName.value, '').replace(TERM_NAME_RE, '')
 
 const input = computed<QuoteInput>(() => ({
   payDate: payDate.value, courseIds: selected.value,
@@ -63,12 +63,12 @@ const stu = reactive({ name: '', school: '' })
 // 寄语：默认按方案自动生成；老师改过就保留老师的，点「恢复推荐文案」重新生成
 const note = ref('')
 const noteEdited = ref(false)
-const noteOptions = computed(() => noteCandidates(toShow.value, today))
+const noteOptions = computed(() => noteCandidates(toShow.value, today, cfg.value))
 function openPosterSet() {
-  if (!noteEdited.value) note.value = defaultNote(toShow.value, today)
+  if (!noteEdited.value) note.value = defaultNote(toShow.value, today, cfg.value)
   showPosterSet.value = true
 }
-function resetNote() { note.value = defaultNote(toShow.value, today); noteEdited.value = false }
+function resetNote() { note.value = defaultNote(toShow.value, today, cfg.value); noteEdited.value = false }
 function addNote(x: string) { note.value = note.value.includes(x) ? note.value : (note.value + x); noteEdited.value = true }
 // 早报倒计时（选课后显示在日期旁）
 const ebDeadline = computed(() => empty.value ? undefined : earlyBirdDeadline(cfg.value, input.value))

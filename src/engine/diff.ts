@@ -2,7 +2,8 @@
 import type { PricingConfig, Rule } from './types'
 import { ruleTitle } from './validate'
 
-const TERM: Record<string, string> = { winter: '寒假', spring: '春季', camp: '集训' }
+import { termName } from './terms'
+const TERM = new Proxy({} as Record<string, string>, { get: (_t, k: string) => termName(k) })
 const show = (v: unknown) => v === undefined || v === '' ? '（空）' : typeof v === 'boolean' ? (v ? '是' : '否') : Array.isArray(v) ? v.join('、') : typeof v === 'object' ? JSON.stringify(v) : String(v)
 
 const COURSE_FIELDS: Record<string, string> = { name: '名称', subject: '科目', term: '学期', lessons: '节数', unitPrice: '每节原价', promo: '参加优惠', countsForMulti: '计入科数', note: '备注' }

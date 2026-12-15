@@ -1,6 +1,7 @@
 // 发布前的检查：格式、数值合理性、规则冲突、基准算例。error 会阻止发布，warn 只提示。
 import type { PricingConfig, Rule, DateWindow, GoldenCase } from './types'
 import { quote } from './quote'
+import { termName, pairShort } from './terms'
 
 export interface Issue { level: 'error' | 'warn'; where: string; msg: string }
 
@@ -10,11 +11,10 @@ const overlap = (a: DateWindow, b: DateWindow) =>
 
 export function ruleTitle(cfg: PricingConfig, r: Rule): string {
   const g = (id: string) => cfg.grades.find(x => x.id === id)?.name ?? id
-  const T: Record<string, string> = { winter: '寒假', spring: '春季', camp: '集训' }
   switch (r.type) {
-    case 'multiSubject': return `多科价「${g(r.grade)}${T[r.term]}」`
+    case 'multiSubject': return `多科价「${g(r.grade)}${termName(r.term)}」`
     case 'earlyBird': return `早报「${r.grades.map(g).join('、')}」`
-    case 'crossTerm': return `寒春连报「${r.grades.map(g).join('、')}」`
+    case 'crossTerm': return `${pairShort(r.terms)}连报「${r.grades.map(g).join('、')}」`
     case 'coursePrice': return `特价「${cfg.courses.find(c => c.id === r.courseId)?.name ?? r.courseId}」`
     case 'bundle': return `打包价「${r.name}」`
     case 'volume': return `个性化课程满额折扣`

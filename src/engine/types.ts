@@ -1,6 +1,6 @@
 // 计价配置与结果的数据结构。配置是纯数据，将来由教务后台编辑；引擎只读配置，不写死任何活动。
 
-export type Term = 'winter' | 'spring' | 'camp'
+export type Term = 'winter' | 'spring' | 'summer' | 'autumn' | 'camp'
 export type Stage = 'primary' | 'junior' | 'senior'
 
 /** 班课：按“节”计价（一节 = 2 课时） */

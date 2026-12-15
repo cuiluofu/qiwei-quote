@@ -7,6 +7,7 @@ import { validate, runCase, ruleTitle } from '../engine/validate'
 import { diffConfig } from '../engine/diff'
 import { store, type VersionMeta } from '../lib/store'
 import { parseCaseText } from '../lib/caseCode'
+import { TERMS, TERM_PAIRS, termName, pairName, pairShort } from '../engine/terms'
 
 const loggedIn = ref(false)
 const loading = ref(true)
@@ -19,8 +20,7 @@ const tab = ref(0)
 const themeVars = { primaryColor: '#151826', switchOnBackground: '#151826', tabsBottomBarColor: '#c9993f', tabActiveTextColor: '#151826', buttonPrimaryBackground: '#151826', buttonPrimaryBorderColor: '#151826', cellGroupInsetRadius: '16px' }
 
 const clone = <T,>(x: T): T => JSON.parse(JSON.stringify(x))
-const TERMS: { id: Term; name: string }[] = [{ id: 'winter', name: '寒假' }, { id: 'spring', name: '春季' }, { id: 'camp', name: '集训' }]
-const termName = (t: string) => TERMS.find(x => x.id === t)?.name ?? t
+const CLASS_TERMS = TERMS.filter(t => t.id !== 'camp')
 const gradeName = (id: string) => draft.value?.grades.find(g => g.id === id)?.name ?? id
 const pct = (r?: number) => r ? `${+(r * 100).toFixed(1)}`.replace(/(\d)0$/, '$1') + ' 折' : ''
 
@@ -157,10 +157,13 @@ const newId = () => `r${Date.now().toString(36)}`
 function addRule(type: Rule['type']) {
   const d = draft.value!, g = courseGrade.value
   const base = { id: newId() }
+  // 默认学期按这个年级实际有课的学期来，没有就用寒假/春季
+  const have = CLASS_TERMS.filter(t => d.courses.some(c => c.grade === g && c.term === t.id && c.promo)).map(t => t.id)
+  const pair = TERM_PAIRS.find(p => p.every(t => have.includes(t))) ?? ['winter', 'spring']
   const r: Rule =
-    type === 'multiSubject' ? { ...base, type, name: '多科价', grade: g, term: 'winter', tiers: [{ minSubjects: 1, off: 0 }, { minSubjects: 2, off: 4 }, { minSubjects: 3, off: 8 }] }
-    : type === 'earlyBird' ? { ...base, type, name: '早报', grades: [g], terms: ['winter', 'spring'], rate: 0.92, until: '' }
-    : type === 'crossTerm' ? { ...base, type, name: '同科寒春连报', grades: [g], terms: ['winter', 'spring'], rate: 0.95, until: '' }
+    type === 'multiSubject' ? { ...base, type, name: '多科价', grade: g, term: have[0] ?? 'winter', tiers: [{ minSubjects: 1, off: 0 }, { minSubjects: 2, off: 4 }, { minSubjects: 3, off: 8 }] }
+    : type === 'earlyBird' ? { ...base, type, name: '早报', grades: [g], terms: have.length ? [...have] : ['winter', 'spring'], rate: 0.92, until: '' }
+    : type === 'crossTerm' ? { ...base, type, name: `同科${pairShort(pair)}连报`, grades: [g], terms: [pair[0], pair[1]], rate: 0.95, until: '' }
     : type === 'coursePrice' ? { ...base, type, name: '整期优惠价', courseId: d.courses.find(c => c.grade === g)?.id ?? '', total: 0 }
     : type === 'bundle' ? { ...base, type, name: '打包价', courseIds: [], total: 0 }
     : { ...base, type: 'volume', name: '一次缴费满额', tiers: [{ minHours: 20, rate: 0.96 }], poolWithinStage: false }
@@ -176,6 +179,12 @@ const crossMode = (r: any) => r.amountOff !== undefined ? 'off' : 'rate'
 function setCrossMode(r: any, m: string) {
   if (m === 'off') { delete r.rate; r.amountOff = r.amountOff ?? 100 } else { delete r.amountOff; r.rate = r.rate ?? 0.95 }
 }
+const samePair = (r: { terms: string[] }, p: readonly string[]) => r.terms[0] === p[0] && r.terms[1] === p[1]
+function setPair(r: { terms: [Term, Term]; name: string }, p: readonly [Term, Term]) {
+  const auto = /^同科.*连报$/.test(r.name)
+  r.terms = [p[0], p[1]]
+  if (auto) r.name = `同科${pairShort(p)}连报`
+}
 function subjectsText(r: any) { return (r.subjects ?? []).join('、') }
 function setSubjects(r: any, v: string) { const s = v.split(/[,，、\s]+/).filter(Boolean); if (s.length) r.subjects = s; else delete r.subjects }
 
@@ -183,6 +192,12 @@ function setSubjects(r: any, v: string) { const s = v.split(/[,，、\s]+/).filt
 const personalPrice = (g: string, m: string) => draft.value!.personalPrices.find(p => p.grade === g && p.mode === m)
 
 // ---------- 算例 ----------
+const casesAll = ref(false)
+async function removeCase(i: number) {
+  const c = draft.value!.cases![i]
+  await showConfirmDialog({ title: '删除这条算例？', message: c.desc })
+  draft.value!.cases!.splice(i, 1)
+}
 const importText = ref('')
 function importCase() {
   const r = parseCaseText(importText.value)
@@ -327,7 +342,7 @@ function importCase() {
               <span v-for="g in draft.grades" :key="g.id" class="chip sm" :class="{ on: r.grades.includes(g.id) }" @click="toggleIn(r.grades, g.id)">{{ g.name }}</span>
             </div></template></van-field>
             <van-field label="适用学期"><template #input>
-              <span v-for="x in TERMS.slice(0, 2)" :key="x.id" class="chip sm" :class="{ on: r.terms.includes(x.id) }" @click="toggleIn(r.terms, x.id)">{{ x.name }}</span>
+              <div><span v-for="x in CLASS_TERMS" :key="x.id" class="chip sm" :class="{ on: r.terms.includes(x.id) }" @click="toggleIn(r.terms, x.id)">{{ x.name }}</span></div>
             </template></van-field>
             <van-field v-model.number="r.rate" type="number" label="折扣" placeholder="92 折填 0.92" />
             <van-field label="截止日期"><template #input><input v-model="r.until" type="date" class="sel" /></template></van-field>
@@ -336,11 +351,14 @@ function importCase() {
           <div class="pad"><van-button block plain icon="plus" @click="addRule('earlyBird')">新增早报</van-button></div>
         </van-tab>
 
-        <!-- 寒春连报 -->
-        <van-tab title="寒春连报">
-          <p class="muted pad">同一科目寒假和春季都报，这一科两期都打折，或者每科立减一笔。</p>
+        <!-- 同科连报 -->
+        <van-tab title="同科连报">
+          <p class="muted pad">同一科目前后两期都报（如寒假+春季、暑假+秋季），这一科两期都打折，或者每科立减一笔。</p>
           <div v-for="r in rulesOf('crossTerm')" :key="r.id" class="card">
-            <div class="title">{{ r.grades.map(gradeName).join('、') }} · {{ r.rate ? pct(r.rate) : `立减 ${r.amountOff} 元` }}</div>
+            <div class="title">{{ pairName(r.terms) }} · {{ r.grades.map(gradeName).join('、') }} · {{ r.rate ? pct(r.rate) : `立减 ${r.amountOff} 元` }}</div>
+            <van-field label="哪两期"><template #input><div>
+              <span v-for="p in TERM_PAIRS" :key="p.join()" class="chip sm" :class="{ on: samePair(r, p) }" @click="setPair(r, p)">{{ pairName(p) }}</span>
+            </div></template></van-field>
             <van-field label="适用年级"><template #input><div>
               <span v-for="g in draft.grades" :key="g.id" class="chip sm" :class="{ on: r.grades.includes(g.id) }" @click="toggleIn(r.grades, g.id)">{{ g.name }}</span>
             </div></template></van-field>
@@ -354,7 +372,7 @@ function importCase() {
             <van-field label="截止日期"><template #input><input v-model="r.until" type="date" class="sel" /></template></van-field>
             <div class="right"><van-button size="mini" type="danger" plain @click="removeRule(r)">删除</van-button></div>
           </div>
-          <div class="pad"><van-button block plain icon="plus" @click="addRule('crossTerm')">新增寒春连报</van-button></div>
+          <div class="pad"><van-button block plain icon="plus" @click="addRule('crossTerm')">新增同科连报</van-button></div>
         </van-tab>
 
         <!-- 特价 / 打包 -->
@@ -424,10 +442,15 @@ function importCase() {
             </template></van-field>
           </div>
           <div class="sec">算例（每次发布前都会自动核对）</div>
-          <div v-for="(c, i) in draft.cases ?? []" :key="c.id" class="card">
-            <div>{{ c.desc }}</div>
-            <div class="muted">应收 {{ c.expected }} 元 · {{ c.source }}</div>
-            <div class="right"><van-button size="mini" type="danger" plain @click="draft.cases!.splice(i, 1)">删除</van-button></div>
+          <div v-if="draft.cases?.length" class="card case-list">
+            <div v-for="(c, i) in casesAll ? draft.cases : draft.cases.slice(0, 3)" :key="c.id" class="case-row">
+              <div class="case-main">
+                <div class="case-desc">{{ c.desc }}</div>
+                <div class="muted case-sub">应收 <b>{{ c.expected }}</b> 元<template v-if="c.source"> · {{ c.source }}</template></div>
+              </div>
+              <van-icon name="delete-o" class="case-del" @click="removeCase(i)" />
+            </div>
+            <div v-if="draft.cases.length > 3" class="case-more" @click="casesAll = !casesAll">{{ casesAll ? '收起' : `展开全部 ${draft.cases.length} 条` }}</div>
           </div>
           <div class="card">
             <van-field v-model="importText" type="textarea" rows="3" label="导入算例" placeholder="把老师点“这个价格不对”后发来的整段文字粘贴到这里" />
@@ -482,7 +505,7 @@ function importCase() {
 .pad { padding: 16px; } .pad-s { padding: 4px 16px; } .mt { margin-top: 12px; }
 .muted { color: #888; font-size: 13px; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px 16px; }
-.chip { padding: 5px 12px; border-radius: 14px; background: #f2f3f5; font-size: 14px; margin-right: 6px; display: inline-block; margin-bottom: 4px; }
+.chip { white-space: nowrap; padding: 5px 12px; border-radius: 14px; background: #f2f3f5; font-size: 14px; margin-right: 6px; display: inline-block; margin-bottom: 4px; }
 .chip.sm { font-size: 13px; padding: 3px 10px; }
 .chip.on { background: #151826; color: #d4af6a; }
 .crow-wrap { border-bottom: 1px solid #f2f3f5; }
@@ -494,6 +517,15 @@ function importCase() {
 .card { background: #fff; margin: 8px 12px; border-radius: 10px; padding: 6px 0; }
 .title { padding: 6px 16px; font-weight: 600; }
 .right { text-align: right; padding: 4px 16px; }
+.case-list { padding: 0; }
+.case-row { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid #f0f1f4; }
+.case-row:last-of-type { border-bottom: none; }
+.case-main { flex: 1; min-width: 0; }
+.case-desc { font-size: 14px; line-height: 1.45; }
+.case-sub { font-size: 12px; margin-top: 2px; }
+.case-sub b { color: #151826; font-weight: 600; }
+.case-del { font-size: 18px; color: #b0b4be; padding: 6px; }
+.case-more { text-align: center; padding: 10px; font-size: 13px; color: #c9993f; border-top: 1px solid #f0f1f4; }
 .tier { padding: 6px 16px; font-size: 14px; }
 .num { width: 64px; padding: 3px; border: 1px solid #ddd; border-radius: 4px; font-size: 14px; }
 .sel { font-size: 14px; padding: 3px; border: 1px solid #ddd; border-radius: 4px; background: #fff; }
