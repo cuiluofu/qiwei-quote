@@ -365,9 +365,9 @@ function importCase() {
       </div>
       <h4>这次改了什么（{{ changes.length }} 处）</h4>
       <div v-for="c in changes" :key="c" class="chg">· {{ c }}</div>
-      <div v-if="!changes.length" class="muted">和当前版本相比没有改动</div>
+      <div v-if="!changes.length" class="muted">{{ pub?.id ? '和当前版本相比没有改动' : '第一次发布：把内置初始价格发布到数据库' }}</div>
       <van-field v-model="publishNote" label="发布说明" placeholder="一句话，如：初二早报延到 1 月 5 日" class="mt" />
-      <van-button type="primary" block class="mt" :disabled="!!errors.length || !changes.length" @click="doPublish">发布到老师端</van-button>
+      <van-button type="primary" block class="mt" :disabled="!!errors.length || (!changes.length && !!pub?.id)" @click="doPublish">发布到老师端</van-button>
     </div>
   </van-popup>
 
