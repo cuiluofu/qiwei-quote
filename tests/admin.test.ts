@@ -20,7 +20,7 @@ describe('发布前检查', () => {
   it('三科价高于两科价会被拦下', () => {
     const c = fresh()
     const r = c.rules.find(r => r.type === 'multiSubject' && r.grade === 'g8')! as any
-    r.tiers[2].unitPrice = 120
+    r.tiers[2].off = 2  // 3 科每节只减 2 元，比 2 科的 4 元还少
     expect(errors(c).some(e => e.msg.includes('越贵'))).toBe(true)
   })
   it('改了价格导致算例对不上，会列出哪一笔变了', () => {

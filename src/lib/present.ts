@@ -63,8 +63,22 @@ export function courseSummary(cfg: PricingConfig, input: QuoteInput): string[] {
   return out
 }
 
-export function quoteText(cfg: PricingConfig, plans: Plan[], gradeName: string): string {
-  const parts = [`家长您好，按${gradeName}的报名情况帮您核算了一下：`]
+export interface Personalize { student?: string; school?: string; note?: string; today?: string }
+
+/** 距截止还剩几天（含截止当天；当天 = 0） */
+export function daysLeft(today: string, deadline: string) {
+  return Math.round((Date.parse(deadline + 'T00:00:00Z') - Date.parse(today + 'T00:00:00Z')) / 86400e3)
+}
+/** 成交价相当于原价的几折，如 0.886 → “约 8.9 折”；不足 1% 的不显示 */
+export function foldLabel(total: number, list: number) {
+  if (!list || total >= list * 0.995) return ''
+  const z = Math.round((total / list) * 100) / 10
+  return `约 ${z % 1 === 0 ? z.toFixed(0) : z.toFixed(1)} 折`
+}
+
+export function quoteText(cfg: PricingConfig, plans: Plan[], gradeName: string, opt: Personalize = {}): string {
+  const who = opt.student ? `${opt.student}家长您好，` : '家长您好，'
+  const parts = [`${who}按${opt.student ? opt.student + '的' : ''}${gradeName}报名情况，专门帮您核算了一下：`]
   for (const p of plans) {
     const q = p.quote
     const lines = [`【${p.name}${p.recommended ? '（推荐）' : ''}】`, ...courseSummary(cfg, p.input)]
@@ -72,9 +86,13 @@ export function quoteText(cfg: PricingConfig, plans: Plan[], gradeName: string):
       (q.perLesson && q.totalLessons ? `，平均每节 ${yuan(q.perLesson)} 元。` : '。'))
     const b = savingsBreakdown(q)
     if (b.length) lines.push('优惠明细：' + b.map(x => `${x.label} ${yuan(x.amount)} 元`).join('；'))
-    if (p.deadline && p.lateTotal) lines.push(`${md(p.deadline)}前缴费享以上价格，之后需付 ${yuan(p.lateTotal)} 元。`)
+    if (p.deadline && p.lateTotal) {
+      const d = opt.today ? daysLeft(opt.today, p.deadline) : -1
+      const left = d > 0 ? `（还剩 ${d} 天）` : d === 0 ? '（今天截止）' : ''
+      lines.push(`${md(p.deadline)}前缴费享以上价格${left}，之后需付 ${yuan(p.lateTotal)} 元，多付 ${yuan(p.lateTotal - q.total)} 元。`)
+    }
     parts.push(lines.join('\n'))
   }
-  parts.push('有任何问题随时问我。')
+  parts.push(opt.note?.trim() || '有任何问题随时问我。')
   return parts.join('\n\n')
 }

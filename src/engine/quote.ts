@@ -59,8 +59,10 @@ export function quote(cfg: PricingConfig, input: QuoteInput): Quote {
     const tier = [...r.tiers].sort((a, b) => b.minSubjects - a.minSubjects).find(t => n >= t.minSubjects)
     if (!tier) continue
     for (const c of group) {
-      if (tier.unitPrice === c.unitPrice) continue
-      step(lineOf.get(c.id)!, `${n} 科价 ${c.lessons} 节 × ${tier.unitPrice} 元`, c.lessons * tier.unitPrice)
+      // 新格式：原价每节减 off；旧格式（未经 normalizeConfig）：绝对价 unitPrice
+      const price = tier.off !== undefined ? Math.max(0, c.unitPrice - tier.off) : (tier.unitPrice ?? c.unitPrice)
+      if (price === c.unitPrice) continue
+      step(lineOf.get(c.id)!, `${n} 科价（每节减 ${cents(c.unitPrice - price)} 元）${c.lessons} 节 × ${price} 元`, c.lessons * price)
     }
   }
   // 2b. 整期特价

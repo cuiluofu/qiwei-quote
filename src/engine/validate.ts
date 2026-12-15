@@ -62,14 +62,17 @@ export function validate(cfg: PricingConfig): Issue[] {
         if (!gradeIds.has(r.grade)) err(w, '年级不存在')
         const t = [...r.tiers].sort((a, b) => a.minSubjects - b.minSubjects)
         if (!t.length) err(w, '至少要有一个档位')
+        const offOf = (x: { off?: number; unitPrice?: number }) => x.off ?? ((t[0]?.unitPrice ?? 0) - (x.unitPrice ?? 0))
         t.forEach((x, i) => {
-          if (!(x.unitPrice > 0)) err(w, `${x.minSubjects} 科的单价必须大于 0`)
+          const o = offOf(x)
+          if (!(o >= 0)) err(w, `${x.minSubjects} 科每节减的钱不能是负数`)
           if (i && x.minSubjects === t[i - 1].minSubjects) err(w, `有两个“${x.minSubjects} 科”档位`)
-          if (i && x.unitPrice > t[i - 1].unitPrice) err(w, `${x.minSubjects} 科单价 ${x.unitPrice} 元高于 ${t[i - 1].minSubjects} 科的 ${t[i - 1].unitPrice} 元，报得越多反而越贵`)
+          if (i && o < offOf(t[i - 1])) err(w, `${x.minSubjects} 科每节只减 ${o} 元，比 ${t[i - 1].minSubjects} 科的 ${offOf(t[i - 1])} 元还少，报得越多反而越贵`)
         })
-        const list = cfg.courses.filter(c => c.grade === r.grade && c.term === r.term && c.promo)
-        if (!list.length) warn(w, '这个年级这个学期没有参加优惠的课程')
-        for (const c of list) if (t[0] && t[0].unitPrice > c.unitPrice) warn(w, `1 科价 ${t[0].unitPrice} 元高于「${c.name}」原价 ${c.unitPrice} 元`)
+        const list = cfg.courses.filter(c => c.grade === r.grade && c.term === r.term && c.promo && c.countsForMulti)
+        if (!list.length) warn(w, '这个年级这个学期没有参加多科价的课程')
+        const maxOff = Math.max(0, ...t.map(offOf))
+        for (const c of list) if (maxOff >= c.unitPrice) err(w, `每节减 ${maxOff} 元，已经不低于「${c.name}」原价 ${c.unitPrice} 元`)
         break
       }
       case 'earlyBird': rate(r.rate, '折扣'); if (!r.until) err(w, '缺少截止日期'); break

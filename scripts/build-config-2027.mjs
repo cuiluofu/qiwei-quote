@@ -53,10 +53,11 @@ C('g12','winter','数学',8,200,{name:'高三寒假数学冲刺班'}); C('g12','
 C('g12','spring','数学春考',11,200,{name:'高三数学春考班',countsForMulti:false})
 
 const rules = []
-const tiers = (a,b,c)=>[{minSubjects:1,unitPrice:a},{minSubjects:2,unitPrice:b},{minSubjects:3,unitPrice:c}]
+// 多科价写成“每节减多少元”（价格表：原价 a，2 科 b，3 科及以上 c → 减 a-b、a-c），改课程原价会自动带动
+const tiers = (a,b,c)=>[{minSubjects:1,off:0},{minSubjects:2,off:a-b},{minSubjects:3,off:a-c}]
 // 多科价
-rules.push({type:'multiSubject',name:'五年级寒假多科价',grade:'p5',term:'winter',until:'2027-01-25',tiers:[{minSubjects:1,unitPrice:100},{minSubjects:2,unitPrice:96}]})
-rules.push({type:'multiSubject',name:'五年级春季多科价',grade:'p5',term:'spring',until:'2027-02-28',tiers:[{minSubjects:1,unitPrice:100},{minSubjects:2,unitPrice:96}]})
+rules.push({type:'multiSubject',name:'五年级寒假多科价',grade:'p5',term:'winter',until:'2027-01-25',tiers:[{minSubjects:1,off:0},{minSubjects:2,off:4}]})
+rules.push({type:'multiSubject',name:'五年级春季多科价',grade:'p5',term:'spring',until:'2027-02-28',tiers:[{minSubjects:1,off:0},{minSubjects:2,off:4}]})
 for (const [g,p] of [['g7',[100,96,92]],['g8',[110,106,102]],['g9',[120,116,112]]]) {
   rules.push({type:'multiSubject',name:'寒假多科价',grade:g,term:'winter',until:'2027-01-25',tiers:tiers(...p)})
   rules.push({type:'multiSubject',name:'春季多科价',grade:g,term:'spring',until:'2027-02-28',tiers:tiers(...p)})

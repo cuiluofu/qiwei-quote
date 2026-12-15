@@ -1169,11 +1169,11 @@
       "tiers": [
         {
           "minSubjects": 1,
-          "unitPrice": 100
+          "off": 0
         },
         {
           "minSubjects": 2,
-          "unitPrice": 96
+          "off": 4
         }
       ],
       "id": "r01"
@@ -1187,11 +1187,11 @@
       "tiers": [
         {
           "minSubjects": 1,
-          "unitPrice": 100
+          "off": 0
         },
         {
           "minSubjects": 2,
-          "unitPrice": 96
+          "off": 4
         }
       ],
       "id": "r02"
@@ -1205,15 +1205,15 @@
       "tiers": [
         {
           "minSubjects": 1,
-          "unitPrice": 100
+          "off": 0
         },
         {
           "minSubjects": 2,
-          "unitPrice": 96
+          "off": 4
         },
         {
           "minSubjects": 3,
-          "unitPrice": 92
+          "off": 8
         }
       ],
       "id": "r03"
@@ -1227,15 +1227,15 @@
       "tiers": [
         {
           "minSubjects": 1,
-          "unitPrice": 100
+          "off": 0
         },
         {
           "minSubjects": 2,
-          "unitPrice": 96
+          "off": 4
         },
         {
           "minSubjects": 3,
-          "unitPrice": 92
+          "off": 8
         }
       ],
       "id": "r04"
@@ -1249,15 +1249,15 @@
       "tiers": [
         {
           "minSubjects": 1,
-          "unitPrice": 110
+          "off": 0
         },
         {
           "minSubjects": 2,
-          "unitPrice": 106
+          "off": 4
         },
         {
           "minSubjects": 3,
-          "unitPrice": 102
+          "off": 8
         }
       ],
       "id": "r05"
@@ -1271,15 +1271,15 @@
       "tiers": [
         {
           "minSubjects": 1,
-          "unitPrice": 110
+          "off": 0
         },
         {
           "minSubjects": 2,
-          "unitPrice": 106
+          "off": 4
         },
         {
           "minSubjects": 3,
-          "unitPrice": 102
+          "off": 8
         }
       ],
       "id": "r06"
@@ -1293,15 +1293,15 @@
       "tiers": [
         {
           "minSubjects": 1,
-          "unitPrice": 120
+          "off": 0
         },
         {
           "minSubjects": 2,
-          "unitPrice": 116
+          "off": 4
         },
         {
           "minSubjects": 3,
-          "unitPrice": 112
+          "off": 8
         }
       ],
       "id": "r07"
@@ -1315,15 +1315,15 @@
       "tiers": [
         {
           "minSubjects": 1,
-          "unitPrice": 120
+          "off": 0
         },
         {
           "minSubjects": 2,
-          "unitPrice": 116
+          "off": 4
         },
         {
           "minSubjects": 3,
-          "unitPrice": 112
+          "off": 8
         }
       ],
       "id": "r08"
@@ -1337,15 +1337,15 @@
       "tiers": [
         {
           "minSubjects": 1,
-          "unitPrice": 160
+          "off": 0
         },
         {
           "minSubjects": 2,
-          "unitPrice": 156
+          "off": 4
         },
         {
           "minSubjects": 3,
-          "unitPrice": 152
+          "off": 8
         }
       ],
       "id": "r09"
@@ -1359,15 +1359,15 @@
       "tiers": [
         {
           "minSubjects": 1,
-          "unitPrice": 160
+          "off": 0
         },
         {
           "minSubjects": 2,
-          "unitPrice": 156
+          "off": 4
         },
         {
           "minSubjects": 3,
-          "unitPrice": 152
+          "off": 8
         }
       ],
       "id": "r10"

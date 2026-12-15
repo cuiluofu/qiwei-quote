@@ -37,7 +37,9 @@ export interface MultiSubjectRule extends DateWindow {
   name: string
   grade: string
   term: Term
-  tiers: { minSubjects: number; unitPrice: number }[]
+  /** 报 N 科及以上时，每节在课程原价基础上减 off 元（1 科通常 off=0）。
+   *  改课程原价会自动带动多科价。旧数据里的 unitPrice（绝对价）由 normalizeConfig 转换。 */
+  tiers: { minSubjects: number; off: number; unitPrice?: number }[]
 }
 
 /** 某门课的整期特价（替代 节数×单价） */

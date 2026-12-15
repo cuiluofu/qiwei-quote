@@ -3,6 +3,7 @@
 // - 本机：没配 CloudBase 时使用，数据只在这台手机/电脑的浏览器里，适合演示和试用
 import type { PricingConfig } from '../engine/types'
 import bundled from '../config/2027-winter-spring.json'
+import { normalizeConfig } from '../engine/normalize'
 
 export interface VersionMeta { id: string; note: string; publishedAt: string; publishedBy: string }
 export interface Draft { config: PricingConfig; baseId: string | null; savedAt: string }
@@ -137,4 +138,12 @@ class CloudBaseStore implements Store {
 }
 
 const ENV = import.meta.env.VITE_CLOUDBASE_ENV as string | undefined
-export const store: Store = ENV ? new CloudBaseStore(ENV, import.meta.env.VITE_CLOUDBASE_REGION as string | undefined) : new LocalStore()
+// 读出来的配置统一转成新格式（旧版本里多科价是绝对价，新版是“每节减多少元”）
+function withNormalize(s: Store): Store {
+  const loadPublished = s.loadPublished.bind(s), getVersion = s.getVersion.bind(s), loadDraft = s.loadDraft.bind(s)
+  s.loadPublished = async () => { const r = await loadPublished(); return { ...r, config: normalizeConfig(r.config) } }
+  s.getVersion = async (id: string) => normalizeConfig(await getVersion(id))
+  s.loadDraft = async () => { const d = await loadDraft(); return d ? { ...d, config: normalizeConfig(d.config) } : d }
+  return s
+}
+export const store: Store = withNormalize(ENV ? new CloudBaseStore(ENV, import.meta.env.VITE_CLOUDBASE_REGION as string | undefined) : new LocalStore())

@@ -1,3 +1,3 @@
-:root { font-family: -apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif; color: #222; background: #f5f6f7; }
+:root { font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS Sans SC', 'Microsoft YaHei', sans-serif; color: #151826; background: #f4f5f8; -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; }
 body { margin: 0; }
-#app { max-width: 560px; margin: 0 auto; padding-bottom: 90px; }
+#app { max-width: 560px; margin: 0 auto; min-height: 100vh; background: #f4f5f8; }

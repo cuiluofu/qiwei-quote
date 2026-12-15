@@ -16,6 +16,7 @@ const draft = ref<PricingConfig | null>(null)
 const baseId = ref<string | null>(null)
 const saveState = ref('')
 const tab = ref(0)
+const themeVars = { primaryColor: '#151826', switchOnBackground: '#151826', tabsBottomBarColor: '#c9993f', tabActiveTextColor: '#151826', buttonPrimaryBackground: '#151826', buttonPrimaryBorderColor: '#151826', cellGroupInsetRadius: '16px' }
 
 const clone = <T,>(x: T): T => JSON.parse(JSON.stringify(x))
 const TERMS: { id: Term; name: string }[] = [{ id: 'winter', name: '寒假' }, { id: 'spring', name: '春季' }, { id: 'camp', name: '集训' }]
@@ -147,13 +148,17 @@ async function removeCourse(c: ClassCourse) {
 }
 
 // ---------- 规则 ----------
+function tierExample(r: { grade: string; term: string }, off: number) {
+  const c = draft.value?.courses.find(c => c.grade === r.grade && c.term === r.term && c.promo && c.countsForMulti)
+  return c ? `原价 ${c.unitPrice} 元的课 → ${c.unitPrice - (Number(off) || 0)} 元/节` : '这个年级学期还没有课'
+}
 const rulesOf = <T extends Rule['type']>(t: T) => (draft.value?.rules.filter(r => r.type === t) ?? []) as Extract<Rule, { type: T }>[]
 const newId = () => `r${Date.now().toString(36)}`
 function addRule(type: Rule['type']) {
   const d = draft.value!, g = courseGrade.value
   const base = { id: newId() }
   const r: Rule =
-    type === 'multiSubject' ? { ...base, type, name: '多科价', grade: g, term: 'winter', tiers: [{ minSubjects: 1, unitPrice: 100 }, { minSubjects: 2, unitPrice: 96 }, { minSubjects: 3, unitPrice: 92 }] }
+    type === 'multiSubject' ? { ...base, type, name: '多科价', grade: g, term: 'winter', tiers: [{ minSubjects: 1, off: 0 }, { minSubjects: 2, off: 4 }, { minSubjects: 3, off: 8 }] }
     : type === 'earlyBird' ? { ...base, type, name: '早报', grades: [g], terms: ['winter', 'spring'], rate: 0.92, until: '' }
     : type === 'crossTerm' ? { ...base, type, name: '同科寒春连报', grades: [g], terms: ['winter', 'spring'], rate: 0.95, until: '' }
     : type === 'coursePrice' ? { ...base, type, name: '整期优惠价', courseId: d.courses.find(c => c.grade === g)?.id ?? '', total: 0 }
@@ -193,7 +198,11 @@ function importCase() {
 </script>
 
 <template>
-  <van-nav-bar title="启维报价 · 教务后台" :right-text="loggedIn ? '退出' : ''" @click-right="doLogout" />
+  <van-config-provider :theme-vars="themeVars">
+  <header class="adm-top">
+    <div><div class="adm-school">青岛启维文化培训学校</div><div class="adm-title">教务后台</div><div class="adm-sub">价格与活动管理</div></div>
+    <button v-if="loggedIn" class="adm-out" @click="doLogout">退出</button>
+  </header>
   <div v-if="loading" class="pad">加载中…</div>
 
   <div v-else-if="!loggedIn" class="pad">
@@ -295,12 +304,14 @@ function importCase() {
             <van-field label="学期"><template #input>
               <span v-for="x in TERMS" :key="x.id" class="chip sm" :class="{ on: r.term === x.id }" @click="r.term = x.id">{{ x.name }}</span>
             </template></van-field>
+            <div class="muted pad-s">在每门课的「每节原价」基础上减。改了课程原价，多科价会跟着变。</div>
             <div v-for="(t, i) in r.tiers" :key="i" class="tier">
-              报 <input v-model.number="t.minSubjects" type="number" class="num" /> 科及以上，每节
-              <input v-model.number="t.unitPrice" type="number" class="num" /> 元
+              报 <input v-model.number="t.minSubjects" type="number" class="num" /> 科及以上，每节减
+              <input v-model.number="t.off" type="number" class="num" /> 元
+              <span class="muted">（{{ tierExample(r, t.off) }}）</span>
               <van-icon name="cross" @click="r.tiers.splice(i, 1)" />
             </div>
-            <div class="pad-s"><van-button size="mini" plain icon="plus" @click="r.tiers.push({ minSubjects: (r.tiers.at(-1)?.minSubjects ?? 0) + 1, unitPrice: r.tiers.at(-1)?.unitPrice ?? 100 })">加一档</van-button></div>
+            <div class="pad-s"><van-button size="mini" plain icon="plus" @click="r.tiers.push({ minSubjects: (r.tiers.at(-1)?.minSubjects ?? 0) + 1, off: (r.tiers.at(-1)?.off ?? 0) + 4 })">加一档</van-button></div>
             <van-field label="截止日期"><template #input><input v-model="r.until" type="date" class="sel" /></template></van-field>
             <div class="right"><van-button size="mini" type="danger" plain @click="removeRule(r)">删除</van-button></div>
           </div>
@@ -457,15 +468,23 @@ function importCase() {
       </div>
     </div>
   </van-popup>
+</van-config-provider>
 </template>
 
 <style scoped>
+.adm-top { background: radial-gradient(130% 160% at 0% 0%, #2c3350, #151826 62%); color: #fff; padding: 20px 20px 22px; display: flex; justify-content: space-between; align-items: flex-start; }
+.adm-school { color: #d4af6a; font-size: 12px; letter-spacing: 3px; }
+.adm-title { font-size: 24px; font-weight: 800; margin-top: 4px; }
+.adm-sub { font-size: 12px; color: rgba(255,255,255,.55); margin-top: 4px; }
+.adm-out { background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.16); color: #fff; border-radius: 999px; padding: 6px 14px; font-size: 13px; }
+.card { box-shadow: 0 1px 2px rgba(20,24,38,.04), 0 6px 18px rgba(20,24,38,.05); }
+.chip.on { background: #151826 !important; color: #d4af6a !important; }
 .pad { padding: 16px; } .pad-s { padding: 4px 16px; } .mt { margin-top: 12px; }
 .muted { color: #888; font-size: 13px; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px 16px; }
 .chip { padding: 5px 12px; border-radius: 14px; background: #f2f3f5; font-size: 14px; margin-right: 6px; display: inline-block; margin-bottom: 4px; }
 .chip.sm { font-size: 13px; padding: 3px 10px; }
-.chip.on { background: #1989fa; color: #fff; }
+.chip.on { background: #151826; color: #d4af6a; }
 .crow-wrap { border-bottom: 1px solid #f2f3f5; }
 .crow { display: flex; align-items: center; gap: 6px; padding: 10px 12px; }
 .cname { flex: 1; font-size: 15px; cursor: pointer; }
