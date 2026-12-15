@@ -79,14 +79,7 @@ const GROUPS = computed(() => {
   for (const g of cfg.value.grades) { const k = st[g.stage] ?? '其他'; m.set(k, [...(m.get(k) ?? []), g]) }
   return [...m]
 })
-const showMore = ref(false)
 const showPosterSet = ref(false)
-const moreActions = [{ name: '加入对比', key: 'plan' }, { name: '复制文字给家长', key: 'copy' }, { name: '手动改价', key: 'manual' }, { name: '这个价格不对', key: 'wrong' }]
-function onMore(a: { key: string }) {
-  showMore.value = false
-  if (a.key === 'plan') addPlan(); else if (a.key === 'copy') copyText()
-  else if (a.key === 'manual') manualDlg.show = true; else wrongDlg.show = true
-}
 const themeVars = { primaryColor: '#151826', switchOnBackground: '#151826', dialogRadius: '18px' }
 
 function toggle(id: string) {
@@ -110,6 +103,8 @@ function makePlan(inp: QuoteInput): Plan {
   return { id: Math.random().toString(36).slice(2), name: '', input: JSON.parse(JSON.stringify(inp)), quote: qq, recommended: false, deadline: lateTotal ? dl : undefined, lateTotal }
 }
 function addPlan(inp: QuoteInput = input.value) {
+  const key = (x: QuoteInput) => JSON.stringify([[...x.courseIds].sort(), x.personal ?? [], x.payDate, x.manualTotal ?? null])
+  if (plans.value.some(p => key(p.input) === key(inp))) return showToast('这个方案已经在对比里了')
   if (plans.value.length >= 3) return showToast('最多对比 3 个方案')
   const p = makePlan(inp); p.name = `方案${LETTERS[plans.value.length]}`
   plans.value.push(p); showSuccessToast(`已加入${p.name}`)
@@ -133,6 +128,8 @@ async function copyText() {
   catch { textToCopy.value = text }
 }
 const textToCopy = ref('')
+const showTextPreview = ref(false)
+const previewText = computed(() => toShow.value.length ? quoteText(cfg.value, toShow.value, gradeName.value, { student: stu.name.trim(), note: note.value, today }) : '')
 
 // ---------- 海报 ----------
 const posterEl = ref<HTMLElement>()
@@ -276,6 +273,7 @@ watch(() => toShow.value.map(p => `${p.name}:${p.quote.total}:${p.recommended}`)
         <div class="dstep total"><span>合计 {{ yuan(q.beforeRounding) }}，{{ cfg.rounding.mode === 'floor' ? '抹零' : '取整' }}后</span><b>{{ yuan(q.manual ? q.manual.computed : q.total) }}</b></div>
       </div>
       <div v-for="w in q.warnings" :key="w" class="q-warn">{{ w }}</div>
+      <div class="q-links"><a @click="manualDlg.show = true">手动改价</a><i>·</i><a @click="wrongDlg.show = true">价格不对？</a></div>
     </section>
 
     <!-- 推荐 -->
@@ -292,23 +290,23 @@ watch(() => toShow.value.map(p => `${p.name}:${p.quote.total}:${p.recommended}`)
     </section>
 
     <!-- 底部操作条 -->
+    <div v-if="plans.length" class="cmp-bar" @click="showPlans = true">
+      <span>对比中：{{ plans.map(p => p.name).join('、') }}</span><b>查看对比 ›</b>
+    </div>
     <div class="dock">
       <div class="dock-sum">
         <template v-if="!empty"><b>¥{{ yuan(q.total) }}</b><span v-if="q.savings > 0">省 ¥{{ yuan(q.savings) }}</span></template>
         <span v-else class="muted">先选课程</span>
       </div>
-      <button class="dock-btn" @click="showPlans = true">对比<i v-if="plans.length">{{ plans.length }}</i></button>
-      <button class="dock-btn" :disabled="empty" @click="showMore = true">更多</button>
-      <button class="btn-primary" :disabled="empty && !plans.length" @click="openPosterSet">生成海报</button>
+      <button class="dock-btn" :disabled="empty" @click="addPlan()">＋ 加入对比</button>
+      <button class="btn-primary" :disabled="empty && !plans.length" @click="openPosterSet">发给家长</button>
     </div>
-
-    <van-action-sheet v-model:show="showMore" :actions="moreActions" cancel-text="取消" close-on-click-action @select="onMore" />
 
     <!-- 方案对比 -->
     <van-popup v-model:show="showPlans" position="bottom" round closeable style="max-height: 82%">
       <div class="sheet">
         <h3>方案对比 <small>最多 3 个，海报会并排展示</small></h3>
-        <div v-if="!plans.length" class="muted">还没有方案。选好课后点「更多 → 加入对比」，或在推荐里点「加入对比」。</div>
+        <div v-if="!plans.length" class="muted">还没有方案。选好课后点底部「＋ 加入对比」，或在推荐里点「加入对比」。</div>
         <div v-for="p in plans" :key="p.id" class="plan" :class="{ rec: p.recommended }">
           <div class="plan-top">
             <input v-model="p.name" class="inp plan-name" />
@@ -328,7 +326,7 @@ watch(() => toShow.value.map(p => `${p.name}:${p.quote.total}:${p.recommended}`)
     <!-- 海报设置 -->
     <van-popup v-model:show="showPosterSet" position="bottom" round closeable>
       <div class="sheet">
-        <h3>生成海报 <small>{{ plans.length ? `${plans.length} 个方案对比` : '当前方案' }}</small></h3>
+        <h3>发给家长 <small>{{ plans.length ? `发送 ${plans.length} 个方案的对比` : '发送当前方案' }}</small></h3>
         <div class="two">
           <input v-model="stu.name" class="inp" placeholder="学生姓名（选填）" />
           <input v-model="stu.school" class="inp" placeholder="就读学校（选填）" />
@@ -337,7 +335,13 @@ watch(() => toShow.value.map(p => `${p.name}:${p.quote.total}:${p.recommended}`)
         <textarea v-model="note" class="inp note" rows="3" placeholder="寄语（选填），会以引语形式印在海报上" @input="noteEdited = true"></textarea>
         <div class="presets"><button v-for="n in noteOptions" :key="n" class="preset" @click="addNote(n)">＋ {{ n }}</button></div>
         <label class="switch-row"><span>附带计算明细<small>家长能看到每门课怎么算的</small></span><van-switch v-model="posterDetail" size="20" /></label>
-        <button class="btn-primary block" @click="makePoster">生成海报</button>
+        <button class="btn-primary block" @click="makePoster">生成海报图片</button>
+        <button class="btn-ghost block" @click="showTextPreview = !showTextPreview">{{ showTextPreview ? '收起文字版' : '不发图？用文字版' }}</button>
+        <div v-if="showTextPreview" class="txt-prev">
+          <div class="muted">下面就是会复制的内容，可以直接粘贴到微信：</div>
+          <pre>{{ previewText }}</pre>
+          <button class="btn-ghost accent block" @click="copyText">复制这段文字</button>
+        </div>
       </div>
     </van-popup>
 
@@ -374,7 +378,7 @@ watch(() => toShow.value.map(p => `${p.name}:${p.quote.total}:${p.recommended}`)
 </template>
 
 <style scoped>
-.app { --ink: #151826; --ink2: #2c3350; --gold: #d4af6a; --gold-soft: #f3e7cc; --red: #d6262c; --line: #eceef3; --bg: #f4f5f8; --muted: #8a8f9c; padding-bottom: 96px; font-variant-numeric: tabular-nums; }
+.app { --ink: #151826; --ink2: #2c3350; --gold: #d4af6a; --gold-soft: #f3e7cc; --red: #d6262c; --line: #eceef3; --bg: #f4f5f8; --muted: #8a8f9c; padding-bottom: 136px; font-variant-numeric: tabular-nums; }
 .muted { color: var(--muted); font-size: 13px; }
 
 /* 访问码 */
@@ -467,6 +471,15 @@ watch(() => toShow.value.map(p => `${p.name}:${p.quote.total}:${p.recommended}`)
 .btn-primary.block { width: 100%; margin-top: 14px; }
 .btn-ghost { border: 1px solid var(--line); background: #fff; border-radius: 10px; padding: 0 12px; height: 34px; font-size: 13px; color: #333; }
 .btn-ghost.sm { height: 30px; }
+.btn-ghost.block { width: 100%; height: 42px; margin-top: 10px; }
+.txt-prev { margin-top: 12px; }
+.txt-prev pre { white-space: pre-wrap; word-break: break-all; font-family: inherit; font-size: 13px; line-height: 1.6; background: #f7f7f9; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; max-height: 38vh; overflow: auto; margin: 6px 0 0; }
+.q-links { margin-top: 12px; text-align: center; font-size: 12px; color: rgba(255,255,255,.45); }
+.q-links a { color: rgba(255,255,255,.6); text-decoration: underline; text-underline-offset: 3px; }
+.q-links i { font-style: normal; margin: 0 10px; }
+.cmp-bar { position: fixed; left: 0; right: 0; bottom: calc(64px + env(safe-area-inset-bottom)); max-width: 560px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 14px; background: var(--ink); color: rgba(255,255,255,.8); font-size: 13px; z-index: 10; }
+.cmp-bar span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cmp-bar b { color: var(--gold); white-space: nowrap; }
 .btn-ghost.accent { border-color: var(--ink); background: var(--ink); color: var(--gold); }
 
 /* 底部条 */
