@@ -18,7 +18,8 @@ export function diffConfig(a: PricingConfig, b: PricingConfig): string[] {
     const o = ac.get(id)
     if (!o) { out.push(`新增课程「${c.name}」${TERM[c.term]} ${c.lessons} 节 × ${c.unitPrice} 元`); continue }
     for (const [k, label] of Object.entries(COURSE_FIELDS)) {
-      const x = k === 'priceLock' ? !!(o as any)[k] : (o as any)[k], y = k === 'priceLock' ? !!(c as any)[k] : (c as any)[k]
+      const get = (v: object) => (v as Record<string, unknown>)[k]
+      const x = k === 'priceLock' ? !!get(o) : get(o), y = k === 'priceLock' ? !!get(c) : get(c)
       if (show(x) !== show(y)) out.push(`「${c.name}」${label}：${show(x)} → ${show(y)}`)
     }
   }
@@ -29,7 +30,7 @@ export function diffConfig(a: PricingConfig, b: PricingConfig): string[] {
     const o = ar.get(k)
     if (!o || o.type !== r.type) { out.push(`新增${ruleTitle(b, r)}`); continue }
     for (const [f, label] of Object.entries(RULE_FIELDS)) {
-      const x = (o as any)[f], y = (r as any)[f]
+      const x = (o as unknown as Record<string, unknown>)[f], y = (r as unknown as Record<string, unknown>)[f]
       if (JSON.stringify(x) !== JSON.stringify(y)) out.push(`${ruleTitle(b, r)} ${label}：${show(x)} → ${show(y)}`)
     }
   }

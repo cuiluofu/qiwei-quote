@@ -1,0 +1,45 @@
+/* 教务后台样式。全部挂在 .adm 下，不影响老师页。 */
+.adm .adm-top { background: radial-gradient(130% 160% at 0% 0%, #2c3350, #151826 62%); color: #fff; padding: 20px 20px 22px; display: flex; justify-content: space-between; align-items: flex-start; }
+.adm .adm-school { color: #d4af6a; font-size: 12px; letter-spacing: 3px; }
+.adm .adm-title { font-size: 24px; font-weight: 800; margin-top: 4px; }
+.adm .adm-sub { font-size: 12px; color: rgba(255,255,255,.55); margin-top: 4px; }
+.adm .adm-out { background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.16); color: #fff; border-radius: 999px; padding: 6px 14px; font-size: 13px; }
+.adm .card { box-shadow: 0 1px 2px rgba(20,24,38,.04), 0 6px 18px rgba(20,24,38,.05); }
+.adm .chip.on { background: #151826 !important; color: #d4af6a !important; }
+.adm .pad { padding: 16px; }
+.adm .pad-s { padding: 4px 16px; }
+.adm .mt { margin-top: 12px; }
+.adm .muted { color: #888; font-size: 13px; }
+.adm .chips { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px 16px; }
+.adm .chip { white-space: nowrap; padding: 5px 12px; border-radius: 14px; background: #f2f3f5; font-size: 14px; margin-right: 6px; display: inline-block; margin-bottom: 4px; }
+.adm .chip.sm { font-size: 13px; padding: 3px 10px; }
+.adm .chip.on { background: #151826; color: #d4af6a; }
+.adm .crow-wrap { border-bottom: 1px solid #f2f3f5; }
+.adm .crow { display: flex; align-items: center; gap: 6px; padding: 10px 12px; }
+.adm .cname { flex: 1; font-size: 15px; cursor: pointer; }
+.adm .cedit { background: #fafafa; padding-bottom: 6px; }
+.adm .tag-np { margin-left: 6px; font-size: 11px; color: #ee0a24; border: 1px solid #ee0a24; border-radius: 4px; padding: 0 4px; }
+.adm .sec { padding: 12px 16px 4px; color: #666; font-size: 13px; }
+.adm .card { background: #fff; margin: 8px 12px; border-radius: 10px; padding: 6px 0; }
+.adm .title { padding: 6px 16px; font-weight: 600; }
+.adm .right { text-align: right; padding: 4px 16px; }
+.adm .case-list { padding: 0; }
+.adm .case-row { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid #f0f1f4; }
+.adm .case-row:last-of-type { border-bottom: none; }
+.adm .case-main { flex: 1; min-width: 0; }
+.adm .case-desc { font-size: 14px; line-height: 1.45; }
+.adm .case-sub { font-size: 12px; margin-top: 2px; }
+.adm .case-sub b { color: #151826; font-weight: 600; }
+.adm .case-del { font-size: 18px; color: #b0b4be; padding: 6px; }
+.adm .case-more { text-align: center; padding: 10px; font-size: 13px; color: #c9993f; border-top: 1px solid #f0f1f4; }
+.adm .tier { padding: 6px 16px; font-size: 14px; }
+.adm .num { width: 64px; padding: 3px; border: 1px solid #ddd; border-radius: 4px; font-size: 14px; }
+.adm .sel { font-size: 14px; padding: 3px; border: 1px solid #ddd; border-radius: 4px; background: #fff; }
+.adm .sel.wide { width: 100%; }
+.adm .bar-top { display: flex; justify-content: space-between; align-items: center; padding: 8px 12px; background: #fff; }
+.adm .err { color: #e2231a; font-size: 14px; margin: 4px 0; }
+.adm .warn { color: #ed6a0c; font-size: 14px; margin: 4px 0; }
+.adm .ok { color: #07c160; }
+.adm .case { padding: 6px 0; border-bottom: 1px solid #f2f3f5; font-size: 14px; }
+.adm .chg { font-size: 14px; margin: 3px 0; }
+.adm .login-err { color: #c00; font-size: 13px; word-break: break-all; user-select: text; margin: 10px 4px; }

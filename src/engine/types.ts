@@ -119,6 +119,7 @@ export interface GoldenCase {
   payDate: string
   courseIds: string[]
   personal?: { grade: string; mode: string; hours: number }[]
+  entryGrade?: Record<string, string>
   expected: number
   source?: string
 }

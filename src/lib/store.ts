@@ -59,9 +59,15 @@ class LocalStore implements Store {
 // 集合 pricing_versions：每条 = 一个已发布版本 {note, publishedAt, publishedBy, config}
 // 集合 pricing_drafts：只有一条，_id = 'current'
 // 网页端只读 pricing_versions；草稿和发布都经云函数 cloudfunctions/qiwei-admin
+/** 数据库里一条已发布版本的样子 */
+interface VersionDoc { _id: string; note: string; publishedAt: string; publishedBy: string; config: PricingConfig }
+/** 云函数 qiwei-admin 的返回 */
+interface FnResult { ok: boolean; msg?: string; draft?: Draft | null; uid?: string; admin?: boolean; id?: string }
+type CloudApp = ReturnType<typeof import('@cloudbase/js-sdk')['init']>
+
 class CloudBaseStore implements Store {
   kind = 'cloudbase' as const
-  private appP: Promise<any>
+  private appP: Promise<CloudApp>
   constructor(env: string, region?: string) {
     this.appP = import('@cloudbase/js-sdk').then(m => {
       const app = m.default.init({ env, region: region || 'ap-shanghai' })
@@ -77,7 +83,7 @@ class CloudBaseStore implements Store {
   async loadPublished() {
     const db = await this.db()
     const r = await db.collection('pricing_versions').orderBy('publishedAt', 'desc').limit(1).get()
-    const d = r.data?.[0]
+    const d = (r.data as VersionDoc[] | undefined)?.[0]
     return d ? { id: d._id, config: d.config, meta: { id: d._id, note: d.note, publishedAt: d.publishedAt, publishedBy: d.publishedBy } }
       : { id: null, config: bundledConfig() }
   }
@@ -85,21 +91,24 @@ class CloudBaseStore implements Store {
     const db = await this.db()
     const r = await db.collection('pricing_versions').orderBy('publishedAt', 'desc').limit(50)
       .field({ note: true, publishedAt: true, publishedBy: true }).get()
-    return (r.data ?? []).map((d: any) => ({ id: d._id, note: d.note, publishedAt: d.publishedAt, publishedBy: d.publishedBy }))
+    return ((r.data ?? []) as VersionDoc[]).map(d => ({ id: d._id, note: d.note, publishedAt: d.publishedAt, publishedBy: d.publishedBy }))
   }
   async getVersion(id: string) {
     const db = await this.db()
     const r = await db.collection('pricing_versions').doc(id).get()
-    return r.data?.[0]?.config
+    return (r.data as VersionDoc[] | undefined)?.[0]?.config as PricingConfig
   }
   // 写操作和草稿都走云函数 qiwei-admin（它检查是否教务账号），网页端对两个集合都不可写
-  private async fn(action: string, data: Record<string, unknown> = {}) {
+  private async fn(action: string, data: Record<string, unknown> = {}): Promise<FnResult> {
     const app = await this.appP
-    let r: any
-    try { r = await app.callFunction({ name: 'qiwei-admin', data: { action, ...data } }) }
-    catch (e: any) { throw new Error(`调用云函数 qiwei-admin 失败：${e?.code ?? ''} ${e?.message ?? e}`) }
+    let r: { result?: FnResult }
+    try { r = await app.callFunction({ name: 'qiwei-admin', data: { action, ...data } }) as { result?: FnResult } }
+    catch (e) {
+      const err = e as { code?: string; message?: string }
+      throw new Error(`调用云函数 qiwei-admin 失败：${err?.code ?? ''} ${err?.message ?? e}`)
+    }
     const res = r?.result
-    if (!res?.ok && action !== 'whoami') throw new Error(res?.msg || '保存失败，请检查网络或云函数 qiwei-admin')
+    if (!res || (!res.ok && action !== 'whoami')) throw new Error(res?.msg || '保存失败，请检查网络或云函数 qiwei-admin')
     return res
   }
   async loadDraft() {
@@ -129,7 +138,9 @@ class CloudBaseStore implements Store {
   async isAdmin() {
     const auth = (await this.appP).auth()
     const s = await auth.getLoginState()
-    return !!s && !!localStorage.getItem('qw-admin') && !(s.user?.is_anonymous ?? s.isAnonymousAuth)
+    // SDK 类型里没写这两个字段，但运行时有（不同版本叫法不同）
+    const anon = (s as unknown as { user?: { is_anonymous?: boolean }; isAnonymousAuth?: boolean } | null)
+    return !!s && !!localStorage.getItem('qw-admin') && !(anon?.user?.is_anonymous ?? anon?.isAnonymousAuth)
   }
   async logout() {
     localStorage.removeItem('qw-admin')

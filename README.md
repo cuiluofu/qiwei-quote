@@ -4,17 +4,13 @@
 
 ## 结构
 
-- `src/engine/quote.ts`：计价引擎。固定顺序：原价 → 定价（多科价 / 整期特价 / 打包价）→ 折扣（早报、同科连报，相乘）→ 立减 → 抹零。
-- `src/engine/suggest.ts`：推荐（再加一科、寒春连报、凑满课时门槛、早报截止前后对比）。
-- `src/config/2027-winter-spring.json`：2027 寒春的课程、价格和活动。引擎不写死任何活动，日常改价在教务后台（`#/admin`）进行，这个文件只是首次部署的初始数据。由 `scripts/build-config-2027.mjs` 生成。
-- `src/lib/present.ts`、`src/components/Poster.vue`：给家长看的文字和海报，与计价共用同一份结果。
-- `tests/golden-cases.json`：教务确认过的基准算例。
+算钱的逻辑（`src/engine/`）和界面完全分开，价格和活动都在配置里。目录、依赖方向和“想加功能改哪里”见 [ARCHITECTURE.md](ARCHITECTURE.md)。
 
 ## 已确认的口径（开关在配置里）
 
 - 截止日当天仍享早报；只在最后一步抹零（`rounding: { mode: "floor", at: "end" }`）。
 - 寒假、春季分开数科数；4 科及以上同 3 科价。
-- 同科寒春连报 95 折只打两期都报的科目，两期都打。
+- 同科连报（寒春、暑秋等）95 折只打两期都报的科目，两期都打。
 - 校长班不参加任何优惠，也不计入多科科数（`promo: false, countsForMulti: false`）。
 - 一对一与一对多课时不合并算满额折扣（`poolWithinStage: false`）。
 

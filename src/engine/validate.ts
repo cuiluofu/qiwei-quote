@@ -22,7 +22,7 @@ export function ruleTitle(cfg: PricingConfig, r: Rule): string {
 }
 
 export function runCase(cfg: PricingConfig, c: GoldenCase) {
-  return quote(cfg, { payDate: c.payDate, courseIds: c.courseIds, personal: c.personal })
+  return quote(cfg, { payDate: c.payDate, courseIds: c.courseIds, personal: c.personal, entryGrade: c.entryGrade })
 }
 
 export function validate(cfg: PricingConfig): Issue[] {
