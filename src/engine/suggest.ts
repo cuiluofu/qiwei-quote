@@ -15,6 +15,16 @@ const addDays = (d: string, n: number) => {
   return t.toISOString().slice(0, 10)
 }
 const md = (d: string) => `${+d.slice(5, 7)} 月 ${+d.slice(8, 10)} 日`
+const TERM: Record<string, string> = { winter: '寒假', spring: '春季', camp: '集训' }
+/** 金额格式：千分位，最多两位小数 */
+export const money = (n: number) => n.toLocaleString('zh-CN', { minimumFractionDigits: 0, maximumFractionDigits: 2 })
+/** 多付/少付的说法，避免出现“多付 -6770 元” */
+export const payPhrase = (d: number) => d > 0 ? `多付 ${money(d)} 元` : d < 0 ? `反而少付 ${money(-d)} 元` : '总价不变'
+/** 平均每节的变化，按方向说“降到/升到” */
+const perLessonPhrase = (from: number, to: number) =>
+  from === to ? '' : `全部课程平均每节从 ${money(from)} 元${to < from ? '降到' : '升到'} ${money(to)} 元`
+
+const sameSet = (a: string[], b: string[]) => a.length === b.length && a.every(x => b.includes(x))
 
 /** 当前报名适用的最早早报截止日 */
 export function earlyBirdDeadline(cfg: PricingConfig, input: QuoteInput): string | undefined {
@@ -45,10 +55,21 @@ export function suggest(cfg: PricingConfig, input: QuoteInput): Suggestion[] {
     const have = new Set(promoSel.filter(c => c.grade === grade && c.term === term && c.countsForMulti).map(c => c.subject))
     const better = rule.tiers.some(t => t.minSubjects === have.size + 1)
     if (!better) continue
-    const cand = cfg.courses.find(c => c.grade === grade && c.term === term && c.promo && c.countsForMulti && !have.has(c.subject))
-    if (!cand) continue
-    mk('addSubject', `再加${cand.subject}，升到 ${have.size + 1} 科价`,
-      (q, d) => `多付 ${d} 元，多上 ${cand.lessons} 节，新增部分平均每节 ${(d / cand.lessons).toFixed(2)} 元；全部课程平均每节从 ${base.perLesson} 元降到 ${q.perLesson} 元`,
+    // 候选：同年级同学期还没报的科目，每科取一门；挑“新增部分每节最便宜”的那门（节数不同的科目也公平比较）
+    const seen = new Set<string>()
+    const cands = cfg.courses.filter(c => c.grade === grade && c.term === term && c.promo && c.countsForMulti && !have.has(c.subject)
+      && !input.courseIds.includes(c.id) && !seen.has(c.subject) && seen.add(c.subject))
+    if (!cands.length) continue
+    const scored = cands.map(c => ({ c, q: quote(cfg, { ...input, courseIds: [...input.courseIds, c.id] }) }))
+    const marginal = (x: { c: { lessons: number }; q: Quote }) => (x.q.total - base.total) / Math.max(1, x.c.lessons)
+    scored.sort((a, b) => marginal(a) - marginal(b))
+    const cand = scored[0].c
+    mk('addSubject', `${TERM[term] ?? ''}再加${cand.subject}，升到 ${have.size + 1} 科价`,
+      (q, d) => [
+        `${payPhrase(d)}，多上 ${cand.lessons} 节`,
+        d > 0 ? `新增部分平均每节 ${money(+(d / cand.lessons).toFixed(2))} 元` : '',
+        base.perLesson != null && q.perLesson != null ? perLessonPhrase(base.perLesson, q.perLesson) : '',
+      ].filter(Boolean).join('；'),
       { ...input, courseIds: [...input.courseIds, cand.id] })
   }
 
@@ -66,9 +87,17 @@ export function suggest(cfg: PricingConfig, input: QuoteInput): Suggestion[] {
     }
     if (!add.length) continue
     const names = cfg.courses.filter(c => add.includes(c.id)).map(c => c.name).join('、')
-    mk('crossTerm', `同科寒春连报：加报${names}`,
-      (_q, d) => `多付 ${d} 元，连报科目享${r.rate ? ` ${+(r.rate * 100).toFixed(1)} 折` : ''}${r.amountOff ? ` 立减 ${r.amountOff} 元` : ''}，优惠截止 ${r.until ? md(r.until) : ''}`,
-      { ...input, courseIds: [...input.courseIds, ...add] })
+    const perk = `${r.rate ? ` ${+(r.rate * 100).toFixed(1)} 折` : ''}${r.amountOff ? ` 立减 ${money(r.amountOff)} 元` : ''}${r.until ? `，优惠截止 ${md(r.until)}` : ''}`
+    const nextIds = [...input.courseIds, ...add]
+    // 和“再加一科”加的是同一门课时，合并成一条，不重复推荐
+    const dup = out.find(o => o.kind === 'addSubject' && sameSet(o.input.courseIds, nextIds))
+    if (dup) {
+      dup.title += '，还能享同科连报'
+      dup.detail += `；寒春同科连报享${perk}`
+      continue
+    }
+    mk('crossTerm', `同科寒春连报：加报${names}`, (_q, d) => `${payPhrase(d)}，连报科目享${perk}`,
+      { ...input, courseIds: nextIds })
   }
 
   // 3. 个性化课程凑门槛（差 3 小时以内）
@@ -80,7 +109,7 @@ export function suggest(cfg: PricingConfig, input: QuoteInput): Suggestion[] {
       const gap = next.minHours - hours
       const personal = input.personal.map((p, i) => i === 0 ? { ...p, hours: p.hours + gap } : p)
       mk('volume', `再加 ${gap} 小时，满 ${next.minHours} 小时享 ${+(next.rate * 100).toFixed(1)} 折`,
-        (_q, d) => `只需多付 ${d} 元，就能多上 ${gap} 小时`, { ...input, personal })
+        (_q, d) => d > 0 ? `只需多付 ${money(d)} 元，就能多上 ${gap} 小时` : `${payPhrase(d)}，还能多上 ${gap} 小时`, { ...input, personal })
     }
   }
 
@@ -89,7 +118,7 @@ export function suggest(cfg: PricingConfig, input: QuoteInput): Suggestion[] {
   if (dl) {
     const late = quote(cfg, { ...input, payDate: addDays(dl, 1) })
     const d = late.total - base.total
-    if (d > 0) out.push({ kind: 'earlyBird', title: `${md(dl)}前缴费享早报价`, detail: `${md(dl)}之后缴费需付 ${late.total} 元，多付 ${d} 元`,
+    if (d > 0) out.push({ kind: 'earlyBird', title: `${md(dl)}前缴费享早报价`, detail: `${md(dl)}之后缴费需付 ${money(late.total)} 元，多付 ${money(d)} 元`,
       input: { ...input, payDate: addDays(dl, 1) }, quote: late, extraPay: d })
   }
   return out
