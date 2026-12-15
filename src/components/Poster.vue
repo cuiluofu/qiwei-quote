@@ -13,10 +13,6 @@ const props = defineProps<{
 }>()
 const single = computed(() => props.plans.length === 1)
 const p0 = computed(() => props.plans[0])
-const validUntil = computed(() => {
-  const t = new Date(props.today + 'T00:00:00Z'); t.setUTCDate(t.getUTCDate() + props.validDays)
-  return md(t.toISOString().slice(0, 10))
-})
 const deadlinePlan = computed(() => props.plans.find(p => p.recommended && p.deadline && p.lateTotal) ?? props.plans.find(p => p.deadline && p.lateTotal))
 const left = computed(() => deadlinePlan.value ? daysLeft(props.today, deadlinePlan.value.deadline!) : -1)
 const leftText = computed(() => left.value > 0 ? `仅剩 ${left.value} 天` : left.value === 0 ? '今天截止' : '')
@@ -140,12 +136,11 @@ const shortName = (n: string) => n.replace(props.gradeName, '')
     <div v-if="note" class="note">
       <div class="q">“</div>
       <div class="note-text">{{ note }}</div>
-      <div v-if="teacher" class="sign">—— {{ teacher }}</div>
     </div>
 
     <div class="foot">
       <div v-if="teacher || phone" class="contact">咨询老师：{{ teacher }}<template v-if="phone"> · {{ phone }}</template></div>
-      <div class="muted">报价日 {{ md(today) }} · 有效至 {{ validUntil }} · 以学校最终收费为准</div>
+      <div class="muted">本方案生成于 {{ md(today) }}<template v-if="deadlinePlan">，优惠以上方截止日期为准</template>，最终以学校收费为准</div>
     </div>
   </div>
 </template>

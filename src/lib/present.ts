@@ -96,3 +96,33 @@ export function quoteText(cfg: PricingConfig, plans: Plan[], gradeName: string, 
   parts.push(opt.note?.trim() || '有任何问题随时问我。')
   return parts.join('\n\n')
 }
+
+/** 按方案自动生成的“老师寄语”候选句（都来自真实计算结果）。第 1–2 句拼起来作默认寄语。 */
+export function noteCandidates(plans: Plan[], today: string): string[] {
+  if (!plans.length) return []
+  const out: string[] = []
+  const rec = plans.find(p => p.recommended)
+  if (plans.length > 1) {
+    const withPer = plans.filter(p => p.quote.perLesson && p.quote.totalLessons)
+    const best = rec ?? [...withPer].sort((a, b) => a.quote.perLesson! - b.quote.perLesson!)[0]
+    if (best) {
+      const others = withPer.filter(p => p !== best && p.quote.perLesson! > best.quote.perLesson! + 0.5)
+      const worst = others.sort((a, b) => b.quote.perLesson! - a.quote.perLesson!)[0]
+      out.push(worst
+        ? `推荐${best.name}：平均每节 ${yuan(best.quote.perLesson!)} 元，比${worst.name}每节少 ${yuan(worst.quote.perLesson! - best.quote.perLesson!)} 元。`
+        : `推荐${best.name}，结合孩子目前的情况最合适。`)
+    }
+  }
+  const p = rec ?? plans[0]
+  if (p.deadline && p.lateTotal) {
+    const d = daysLeft(today, p.deadline)
+    out.push(`${md(p.deadline)}前确认可以少付 ${yuan(p.lateTotal - p.quote.total)} 元${d > 0 ? `，还有 ${d} 天` : d === 0 ? '，今天是最后一天' : ''}，建议尽早定下来。`)
+  }
+  const cats = savingsBreakdown(p.quote).map(b => b.label)
+  if (cats.includes('寒春连报优惠')) out.push('寒假打基础、春季接着跟，学习不断档，同科连报还多享一重优惠。')
+  else if (p.quote.lines.some(l => /寒假/.test(l.name)) && !p.quote.lines.some(l => /春季/.test(l.name))) out.push('寒假学完建议春季接着跟上，同科寒春连报还能再享优惠，可以一起考虑。')
+  if (cats.includes('多科连报优惠')) out.push('几科一起报，每节都更便宜，时间也好统一安排。')
+  out.push('孩子的学习情况我会持续跟进，有任何问题随时找我。')
+  return out
+}
+export const defaultNote = (plans: Plan[], today: string) => noteCandidates(plans, today).slice(0, 2).join('')

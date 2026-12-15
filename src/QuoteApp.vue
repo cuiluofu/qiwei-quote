@@ -7,7 +7,7 @@ import { encodeCase } from './lib/caseCode'
 import type { PricingConfig, QuoteInput, Term } from './engine/types'
 import { quote } from './engine/quote'
 import { suggest, earlyBirdDeadline } from './engine/suggest'
-import { type Plan, yuan, quoteText, savingsBreakdown, daysLeft, foldLabel, md } from './lib/present'
+import { type Plan, yuan, quoteText, savingsBreakdown, daysLeft, foldLabel, md, noteCandidates, defaultNote } from './lib/present'
 import Poster from './components/Poster.vue'
 
 const cfg = shallowRef<PricingConfig>(bundledConfig())
@@ -60,12 +60,16 @@ const showDetail = ref(false)
 
 // ---------- 学员信息（选填，海报和文案里称呼用，不保存到服务器） ----------
 const stu = reactive({ name: '', school: '' })
+// 寄语：默认按方案自动生成；老师改过就保留老师的，点「恢复推荐文案」重新生成
 const note = ref('')
-const NOTE_PRESETS = [
-  '早报价截止后恢复原价，建议在截止前确认，能省下这笔钱。',
-  '寒春连报学习不断档，同科还能多享一重优惠。',
-  '孩子的情况我都了解，有任何问题随时找我。',
-]
+const noteEdited = ref(false)
+const noteOptions = computed(() => noteCandidates(toShow.value, today))
+function openPosterSet() {
+  if (!noteEdited.value) note.value = defaultNote(toShow.value, today)
+  showPosterSet.value = true
+}
+function resetNote() { note.value = defaultNote(toShow.value, today); noteEdited.value = false }
+function addNote(x: string) { note.value = note.value.includes(x) ? note.value : (note.value + x); noteEdited.value = true }
 // 早报倒计时（选课后显示在日期旁）
 const ebDeadline = computed(() => empty.value ? undefined : earlyBirdDeadline(cfg.value, input.value))
 const ebLeft = computed(() => ebDeadline.value ? daysLeft(payDate.value, ebDeadline.value) : -1)
@@ -164,6 +168,8 @@ async function reportWrong() {
   try { await navigator.clipboard.writeText(text); showSuccessToast('已复制，请发给教务负责人') } catch { textToCopy.value = text }
   wrongDlg.show = false
 }
+// 方案变了（换课、换方案），寄语回到自动生成
+watch(() => toShow.value.map(p => `${p.name}:${p.quote.total}:${p.recommended}`).join('|'), () => { noteEdited.value = false })
 </script>
 
 <template>
@@ -293,7 +299,7 @@ async function reportWrong() {
       </div>
       <button class="dock-btn" @click="showPlans = true">对比<i v-if="plans.length">{{ plans.length }}</i></button>
       <button class="dock-btn" :disabled="empty" @click="showMore = true">更多</button>
-      <button class="btn-primary" :disabled="empty && !plans.length" @click="showPosterSet = true">生成海报</button>
+      <button class="btn-primary" :disabled="empty && !plans.length" @click="openPosterSet">生成海报</button>
     </div>
 
     <van-action-sheet v-model:show="showMore" :actions="moreActions" cancel-text="取消" close-on-click-action @select="onMore" />
@@ -315,7 +321,7 @@ async function reportWrong() {
             <button class="btn-ghost sm" @click="removePlan(p)">删除</button>
           </div>
         </div>
-        <button v-if="plans.length" class="btn-primary block" @click="showPlans = false; showPosterSet = true">用这些方案生成对比海报</button>
+        <button v-if="plans.length" class="btn-primary block" @click="showPlans = false; openPosterSet()">用这些方案生成对比海报</button>
       </div>
     </van-popup>
 
@@ -327,8 +333,9 @@ async function reportWrong() {
           <input v-model="stu.name" class="inp" placeholder="学生姓名（选填）" />
           <input v-model="stu.school" class="inp" placeholder="就读学校（选填）" />
         </div>
-        <textarea v-model="note" class="inp note" rows="2" placeholder="老师寄语（选填），会以引语形式印在海报上"></textarea>
-        <div class="presets"><button v-for="n in NOTE_PRESETS" :key="n" class="preset" @click="note = n">{{ n }}</button></div>
+        <div class="note-h"><span>寄语<small>按方案自动生成，可直接改；清空则不印</small></span><a @click="resetNote">恢复推荐文案</a></div>
+        <textarea v-model="note" class="inp note" rows="3" placeholder="寄语（选填），会以引语形式印在海报上" @input="noteEdited = true"></textarea>
+        <div class="presets"><button v-for="n in noteOptions" :key="n" class="preset" @click="addNote(n)">＋ {{ n }}</button></div>
         <label class="switch-row"><span>附带计算明细<small>家长能看到每门课怎么算的</small></span><van-switch v-model="posterDetail" size="20" /></label>
         <button class="btn-primary block" @click="makePoster">生成海报</button>
       </div>
@@ -482,6 +489,9 @@ async function reportWrong() {
 .plan-name { flex: 1; height: 34px; font-weight: 700; }
 .plan-btns { display: flex; gap: 8px; margin-top: 8px; }
 .note { width: 100%; height: auto; padding: 10px 12px; margin-top: 8px; resize: none; font-family: inherit; }
+.note-h { display: flex; justify-content: space-between; align-items: baseline; margin-top: 12px; font-size: 14px; font-weight: 600; }
+.note-h small { font-weight: 400; font-size: 12px; color: var(--muted); margin-left: 6px; }
+.note-h a { font-size: 12px; color: #9a6f1f; font-weight: 400; }
 .presets { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
 .preset { text-align: left; border: 1px dashed #e2c588; background: #fffaf0; color: #6b5420; border-radius: 10px; padding: 7px 10px; font-size: 12.5px; }
 .switch-row { display: flex; justify-content: space-between; align-items: center; margin-top: 14px; font-size: 15px; }
