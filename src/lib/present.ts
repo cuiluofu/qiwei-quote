@@ -17,6 +17,7 @@ export interface Plan {
 }
 
 function category(label: string) {
+  if (label.includes('入班老生价')) return '老生沿用入班价'
   if (label.startsWith('早报')) return '早报优惠'
   if (label.includes('科价')) return '多科连报优惠'
   if (label.includes('连报')) return '同科连报优惠'

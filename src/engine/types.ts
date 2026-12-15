@@ -16,6 +16,8 @@ export interface ClassCourse {
   promo: boolean
   /** 是否计入多科连报的科目数 */
   countsForMulti: boolean
+  /** 老生沿用入班年级的价格（如校长班：初一入班 160，到初二、初三仍按 160） */
+  priceLock?: boolean
   note?: string
 }
 
@@ -128,6 +130,8 @@ export interface QuoteInput {
   personal?: { grade: string; mode: string; hours: number }[]
   /** 老师手动改价（可选）：直接给出最终应收和原因 */
   manualTotal?: { amount: number; reason: string }
+  /** 锁价课程的入班年级：课程 id → 年级 id。不填 = 按当前年级新生价 */
+  entryGrade?: Record<string, string>
 }
 
 // ---------- 输出 ----------

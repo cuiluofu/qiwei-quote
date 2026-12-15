@@ -6,7 +6,7 @@ import { termName } from './terms'
 const TERM = new Proxy({} as Record<string, string>, { get: (_t, k: string) => termName(k) })
 const show = (v: unknown) => v === undefined || v === '' ? '（空）' : typeof v === 'boolean' ? (v ? '是' : '否') : Array.isArray(v) ? v.join('、') : typeof v === 'object' ? JSON.stringify(v) : String(v)
 
-const COURSE_FIELDS: Record<string, string> = { name: '名称', subject: '科目', term: '学期', lessons: '节数', unitPrice: '每节原价', promo: '参加优惠', countsForMulti: '计入科数', note: '备注' }
+const COURSE_FIELDS: Record<string, string> = { name: '名称', subject: '科目', term: '学期', lessons: '节数', unitPrice: '每节原价', promo: '参加优惠', countsForMulti: '计入科数', priceLock: '老生沿用入班价', note: '备注' }
 const RULE_FIELDS: Record<string, string> = { name: '名称', from: '开始日期', until: '截止日期', rate: '折扣', amountOff: '立减', total: '金额', tiers: '档位', grades: '年级', terms: '学期', subjects: '限定科目', courseIds: '课程', poolWithinStage: '同学段合并' }
 
 export function diffConfig(a: PricingConfig, b: PricingConfig): string[] {
@@ -18,7 +18,7 @@ export function diffConfig(a: PricingConfig, b: PricingConfig): string[] {
     const o = ac.get(id)
     if (!o) { out.push(`新增课程「${c.name}」${TERM[c.term]} ${c.lessons} 节 × ${c.unitPrice} 元`); continue }
     for (const [k, label] of Object.entries(COURSE_FIELDS)) {
-      const x = (o as any)[k], y = (c as any)[k]
+      const x = k === 'priceLock' ? !!(o as any)[k] : (o as any)[k], y = k === 'priceLock' ? !!(c as any)[k] : (c as any)[k]
       if (show(x) !== show(y)) out.push(`「${c.name}」${label}：${show(x)} → ${show(y)}`)
     }
   }

@@ -42,16 +42,37 @@ const payDate = ref(today)
 const selected = ref<string[]>([])
 const personal = ref<{ mode: string; hours: number }[]>([])
 const manual = ref<{ amount: number; reason: string } | undefined>()
-watch(grade, () => { selected.value = []; personal.value = []; manual.value = undefined })
+const lockEntry = reactive<Record<string, string>>({}) // 锁价课程的入班年级，按科目
+watch(grade, () => { selected.value = []; personal.value = []; manual.value = undefined; for (const k in lockEntry) delete lockEntry[k] })
 
 const gradeName = computed(() => cfg.value.grades.find(g => g.id === grade.value)?.name ?? '')
 const coursesOf = (t: Term) => cfg.value.courses.filter(c => c.grade === grade.value && c.term === t)
 const chipName = (n: string) => n.replace(gradeName.value, '').replace(TERM_NAME_RE, '')
 
+// 老生锁价（如校长班）：选了锁价课程时，问“从哪个年级开始上的”
+const gradeIdx = (id: string) => cfg.value.grades.findIndex(g => g.id === id)
+const lockOpts = computed(() => {
+  const subs = [...new Set(cfg.value.courses.filter(c => selected.value.includes(c.id) && c.priceLock).map(c => c.subject))]
+  return subs.map(subject => {
+    const mine = cfg.value.courses.find(c => selected.value.includes(c.id) && c.priceLock && c.subject === subject)!
+    const stage = cfg.value.grades.find(g => g.id === grade.value)?.stage
+    const earlier = cfg.value.grades.filter(g => g.stage === stage && gradeIdx(g.id) < gradeIdx(grade.value))
+      .map(g => ({ g, c: cfg.value.courses.find(c => c.priceLock && c.grade === g.id && c.subject === subject && c.term === mine.term)
+        ?? cfg.value.courses.find(c => c.priceLock && c.grade === g.id && c.subject === subject) }))
+      .filter(x => x.c).reverse()
+    return { subject, label: chipName(mine.name), price: mine.unitPrice, options: earlier.map(x => ({ id: x.g.id, name: x.g.name, price: x.c!.unitPrice })) }
+  }).filter(o => o.options.length)
+})
+const entryGrade = computed(() => {
+  const out: Record<string, string> = {}
+  for (const c of cfg.value.courses) if (selected.value.includes(c.id) && c.priceLock && lockEntry[c.subject]) out[c.id] = lockEntry[c.subject]
+  return Object.keys(out).length ? out : undefined
+})
 const input = computed<QuoteInput>(() => ({
   payDate: payDate.value, courseIds: selected.value,
   personal: personal.value.filter(p => p.hours > 0).map(p => ({ grade: grade.value, mode: p.mode, hours: p.hours })),
   manualTotal: manual.value,
+  entryGrade: entryGrade.value,
 }))
 const q = computed(() => quote(cfg.value, input.value))
 const empty = computed(() => !selected.value.length && !input.value.personal!.length)
@@ -246,6 +267,13 @@ watch(() => toShow.value.map(p => `${p.name}:${p.quote.total}:${p.recommended}`)
           <van-icon name="cross" class="x" @click="personal.splice(i, 1)" />
         </div>
         <button class="btn-ghost sm" @click="addPersonal">＋ 添加个性化课程</button>
+      </div>
+      <div v-for="o in lockOpts" :key="o.subject" class="lock">
+        <div class="lock-q">{{ o.label }}：孩子从哪个年级开始上的？<small>老生一直按入班那年的价格</small></div>
+        <div class="lock-opts">
+          <button class="lock-o" :class="{ on: !lockEntry[o.subject] }" @click="delete lockEntry[o.subject]">今年新入班<b>¥{{ o.price }}/节</b></button>
+          <button v-for="x in o.options" :key="x.id" class="lock-o" :class="{ on: lockEntry[o.subject] === x.id }" @click="lockEntry[o.subject] = x.id">{{ x.name }}就开始上<b>¥{{ x.price }}/节</b></button>
+        </div>
       </div>
     </section>
 
@@ -461,6 +489,14 @@ watch(() => toShow.value.map(p => `${p.name}:${p.quote.total}:${p.recommended}`)
 .q-warn { color: #ff9d9d; font-size: 13px; margin-top: 6px; }
 
 /* 推荐 */
+.lock { margin-top: 14px; padding: 12px; border-radius: 14px; background: #fcfaf5; border: 1px solid var(--gold-soft); }
+.lock-q { font-size: 14px; font-weight: 600; }
+.lock-q small { display: block; font-weight: 400; font-size: 12px; color: var(--muted); margin-top: 2px; }
+.lock-opts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.lock-o { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; border: 1px solid var(--line); background: #fff; border-radius: 12px; padding: 8px 12px; font-size: 13px; color: #333; }
+.lock-o b { font-size: 12px; color: var(--muted); font-weight: 500; }
+.lock-o.on { border-color: var(--ink); background: var(--ink); color: #fff; }
+.lock-o.on b { color: var(--gold); }
 .sug { border-left: 3px solid var(--gold); background: #fcfaf5; border-radius: 0 12px 12px 0; padding: 10px 12px; margin-bottom: 8px; }
 .sug-title { font-weight: 700; font-size: 14px; }
 .sug-btns { display: flex; gap: 8px; margin-top: 8px; }

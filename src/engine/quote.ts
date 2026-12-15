@@ -26,21 +26,28 @@ export function quote(cfg: PricingConfig, input: QuoteInput): Quote {
   const byId = new Map(cfg.courses.map(c => [c.id, c]))
   const warnings: string[] = []
   const selected: ClassCourse[] = []
+  const locked = new Map<string, { listUnit: number; gradeName: string }>()
   for (const id of input.courseIds) {
     const c = byId.get(id)
     if (!c) { warnings.push(`找不到课程 ${id}，未计入`); continue }
-    selected.push(c)
+    selected.push(lockedCourse(cfg, c, input.entryGrade?.[c.id], locked))
   }
   const rules = cfg.rules
   const lines: QuoteLine[] = []
   const lineOf = new Map<string, QuoteLine>()
 
-  // 1. 原价
+  // 1. 原价（锁价课程：先按本年级原价，再换成入班年级的价格）
   for (const c of selected) {
-    const list = c.lessons * c.unitPrice
+    const lk = locked.get(c.id)
+    const listUnit = lk ? lk.listUnit : c.unitPrice
+    const list = c.lessons * listUnit
     const line: QuoteLine = {
       key: c.id, name: c.name, qty: `${c.lessons} 节`, listTotal: list,
-      steps: [{ label: `原价 ${c.lessons} 节 × ${c.unitPrice} 元`, before: 0, after: list }], total: list,
+      steps: [{ label: `原价 ${c.lessons} 节 × ${listUnit} 元`, before: 0, after: list }], total: list,
+    }
+    if (lk) {
+      const after = c.lessons * c.unitPrice
+      line.steps.push({ label: `${lk.gradeName}入班老生价 ${c.lessons} 节 × ${c.unitPrice} 元`, before: list, after }); line.total = after
     }
     if (!c.promo) line.steps.push({ label: c.note ?? '不参加优惠活动', before: list, after: list })
     lines.push(line); lineOf.set(c.id, line)
@@ -163,4 +170,15 @@ export function quote(cfg: PricingConfig, input: QuoteInput): Quote {
     q.savings = cents(listTotal - q.total)
   }
   return q
+}
+
+/** 锁价：按入班年级同科目的锁价课程定每节价（优先同学期）。找不到或就是本年级时不变。 */
+function lockedCourse(cfg: PricingConfig, c: ClassCourse, entry: string | undefined,
+  locked: Map<string, { listUnit: number; gradeName: string }>): ClassCourse {
+  if (!c.priceLock || !entry || entry === c.grade) return c
+  const cands = cfg.courses.filter(x => x.priceLock && x.grade === entry && x.subject === c.subject)
+  const ref = cands.find(x => x.term === c.term) ?? cands[0]
+  if (!ref || ref.unitPrice === c.unitPrice) return c
+  locked.set(c.id, { listUnit: c.unitPrice, gradeName: cfg.grades.find(g => g.id === entry)?.name ?? entry })
+  return { ...c, unitPrice: ref.unitPrice }
 }

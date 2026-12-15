@@ -19,7 +19,7 @@ const C = (grade, term, subject, lessons, unitPrice, extra={}) => {
   const gname = grades.find(g=>g.id===grade).name
   courses.push({ id:`${grade}-${term}-${extra.idSuffix ?? subject}`, grade, term, subject,
     name: extra.name ?? `${gname}${tn}${subject}`, lessons, unitPrice, promo: extra.promo ?? true,
-    countsForMulti: extra.countsForMulti ?? true, ...(extra.note?{note:extra.note}:{}) })
+    countsForMulti: extra.countsForMulti ?? true, ...(extra.priceLock?{priceLock:true}:{}), ...(extra.note?{note:extra.note}:{}) })
 }
 // 小学
 C('p3','spring','思维数学',16,100)
@@ -41,8 +41,8 @@ for (const [g,d] of Object.entries(jr)) {
     } else C(g,'spring',s,d.sl,d.price)
   }
   const bossNote = '校长班，不参加任何优惠活动'
-  C(g,'winter','数学',15,d.boss,{idSuffix:'校长班数学',name:`${grades.find(x=>x.id===g).name}寒假校长班数学`,promo:false,countsForMulti:false,note:bossNote})
-  C(g,'spring','数学',d.sl,d.boss,{idSuffix:'校长班数学',name:`${grades.find(x=>x.id===g).name}春季校长班数学`,promo:false,countsForMulti:false,note:bossNote})
+  C(g,'winter','数学',15,d.boss,{idSuffix:'校长班数学',name:`${grades.find(x=>x.id===g).name}寒假校长班数学`,promo:false,countsForMulti:false,priceLock:true,note:bossNote})
+  C(g,'spring','数学',d.sl,d.boss,{idSuffix:'校长班数学',name:`${grades.find(x=>x.id===g).name}春季校长班数学`,promo:false,countsForMulti:false,priceLock:true,note:bossNote})
 }
 C('g9','camp','物理自招集训',1,900,{promo:false,countsForMulti:false,name:'初三物理自招集训',note:'集训独立计价'})
 C('g9','camp','化学自招集训',1,900,{promo:false,countsForMulti:false,name:'初三化学自招集训',note:'集训独立计价'})

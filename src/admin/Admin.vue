@@ -282,6 +282,7 @@ function importCase() {
                   <van-field v-model.number="c.unitPrice" type="number" label="每节原价"><template #extra>元</template></van-field>
                   <van-cell title="参加优惠活动"><template #right-icon><van-switch v-model="c.promo" size="20" /></template></van-cell>
                   <van-cell title="计入多科科数"><template #right-icon><van-switch v-model="c.countsForMulti" size="20" /></template></van-cell>
+                  <van-cell title="老生沿用入班年级价格" label="如校长班：初一入班 160，到初三仍按 160。各年级同科目的课都要打开"><template #right-icon><van-switch :model-value="!!c.priceLock" size="20" @update:model-value="v => (c.priceLock = v)" /></template></van-cell>
                   <van-field v-model="c.note" label="备注" placeholder="如：校长班，不参加任何优惠" />
                   <div class="right"><van-button size="mini" type="danger" plain @click="removeCourse(c)">删除这门课</van-button></div>
                 </div>

@@ -313,6 +313,7 @@
       "unitPrice": 160,
       "promo": false,
       "countsForMulti": false,
+      "priceLock": true,
       "note": "校长班，不参加任何优惠活动"
     },
     {
@@ -325,6 +326,7 @@
       "unitPrice": 160,
       "promo": false,
       "countsForMulti": false,
+      "priceLock": true,
       "note": "校长班，不参加任何优惠活动"
     },
     {
@@ -447,6 +449,7 @@
       "unitPrice": 180,
       "promo": false,
       "countsForMulti": false,
+      "priceLock": true,
       "note": "校长班，不参加任何优惠活动"
     },
     {
@@ -459,6 +462,7 @@
       "unitPrice": 180,
       "promo": false,
       "countsForMulti": false,
+      "priceLock": true,
       "note": "校长班，不参加任何优惠活动"
     },
     {
@@ -603,6 +607,7 @@
       "unitPrice": 200,
       "promo": false,
       "countsForMulti": false,
+      "priceLock": true,
       "note": "校长班，不参加任何优惠活动"
     },
     {
@@ -615,6 +620,7 @@
       "unitPrice": 200,
       "promo": false,
       "countsForMulti": false,
+      "priceLock": true,
       "note": "校长班，不参加任何优惠活动"
     },
     {
