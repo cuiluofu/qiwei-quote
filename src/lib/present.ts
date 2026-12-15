@@ -3,8 +3,8 @@ import type { PricingConfig, Quote, QuoteInput } from '../engine/types'
 import { TERMS, termName, TERM_NAME_RE, nextTerm } from '../engine/terms'
 import { active } from '../engine/quote'
 
-export const yuan = (n: number) => n.toLocaleString('zh-CN', { minimumFractionDigits: 0, maximumFractionDigits: 2 })
-export const md = (d: string) => `${+d.slice(5, 7)} 月 ${+d.slice(8, 10)} 日`
+import { yuan, md } from '../engine/format'
+export { yuan, md }
 
 export interface Plan {
   id: string

@@ -10,14 +10,10 @@ export interface Suggestion {
   extraPay: number     // 比当前多付（早报类为“晚报多付”）
 }
 
-const addDays = (d: string, n: number) => {
-  const t = new Date(d + 'T00:00:00Z'); t.setUTCDate(t.getUTCDate() + n)
-  return t.toISOString().slice(0, 10)
-}
-const md = (d: string) => `${+d.slice(5, 7)} 月 ${+d.slice(8, 10)} 日`
+import { yuan, md, addDays } from './format'
 import { termName, pairShort } from './terms'
 /** 金额格式：千分位，最多两位小数 */
-export const money = (n: number) => n.toLocaleString('zh-CN', { minimumFractionDigits: 0, maximumFractionDigits: 2 })
+export const money = yuan
 /** 多付/少付的说法，避免出现“多付 -6770 元” */
 export const payPhrase = (d: number) => d > 0 ? `多付 ${money(d)} 元` : d < 0 ? `反而少付 ${money(-d)} 元` : '总价不变'
 /** 平均每节的变化，按方向说“降到/升到” */
@@ -25,6 +21,12 @@ const perLessonPhrase = (from: number, to: number) =>
   from === to ? '' : `全部课程平均每节从 ${money(from)} 元${to < from ? '降到' : '升到'} ${money(to)} 元`
 
 const sameSet = (a: string[], b: string[]) => a.length === b.length && a.every(x => b.includes(x))
+
+/** 早报截止后第二天缴费的报价；没有早报截止日时为 undefined。海报“截止后多付”和推荐共用 */
+export function lateQuote(cfg: PricingConfig, input: QuoteInput): { deadline: string; quote: Quote } | undefined {
+  const dl = earlyBirdDeadline(cfg, input)
+  return dl ? { deadline: dl, quote: quote(cfg, { ...input, payDate: addDays(dl, 1) }) } : undefined
+}
 
 /** 当前报名适用的最早早报截止日 */
 export function earlyBirdDeadline(cfg: PricingConfig, input: QuoteInput): string | undefined {
@@ -114,9 +116,9 @@ export function suggest(cfg: PricingConfig, input: QuoteInput): Suggestion[] {
   }
 
   // 4. 早报截止前后对比
-  const dl = earlyBirdDeadline(cfg, input)
-  if (dl) {
-    const late = quote(cfg, { ...input, payDate: addDays(dl, 1) })
+  const lt = lateQuote(cfg, input)
+  if (lt) {
+    const { deadline: dl, quote: late } = lt
     const d = late.total - base.total
     if (d > 0) out.push({ kind: 'earlyBird', title: `${md(dl)}前缴费享早报价`, detail: `${md(dl)}之后缴费需付 ${money(late.total)} 元，多付 ${money(d)} 元`,
       input: { ...input, payDate: addDays(dl, 1) }, quote: late, extraPay: d })

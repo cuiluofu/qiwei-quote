@@ -6,7 +6,7 @@ import { store, bundledConfig } from './lib/store'
 import { encodeCase } from './lib/caseCode'
 import type { PricingConfig, QuoteInput, Term } from './engine/types'
 import { quote } from './engine/quote'
-import { suggest, earlyBirdDeadline } from './engine/suggest'
+import { suggest, earlyBirdDeadline, lateQuote } from './engine/suggest'
 import { type Plan, yuan, quoteText, savingsBreakdown, daysLeft, foldLabel, md, noteCandidates, defaultNote } from './lib/present'
 import Poster from './components/Poster.vue'
 import { TERMS, TERM_NAME_RE } from './engine/terms'
@@ -114,14 +114,9 @@ const plans = ref<Plan[]>([])
 const LETTERS = 'ABC'
 function makePlan(inp: QuoteInput): Plan {
   const qq = quote(cfg.value, inp)
-  const dl = earlyBirdDeadline(cfg.value, inp)
-  let lateTotal: number | undefined
-  if (dl && !inp.manualTotal) {
-    const t = new Date(dl + 'T00:00:00Z'); t.setUTCDate(t.getUTCDate() + 1)
-    const late = quote(cfg.value, { ...inp, payDate: t.toISOString().slice(0, 10) }).total
-    if (late > qq.total) lateTotal = late
-  }
-  return { id: Math.random().toString(36).slice(2), name: '', input: JSON.parse(JSON.stringify(inp)), quote: qq, recommended: false, deadline: lateTotal ? dl : undefined, lateTotal }
+  const lt = inp.manualTotal ? undefined : lateQuote(cfg.value, inp)
+  const lateTotal = lt && lt.quote.total > qq.total ? lt.quote.total : undefined
+  return { id: Math.random().toString(36).slice(2), name: '', input: JSON.parse(JSON.stringify(inp)), quote: qq, recommended: false, deadline: lateTotal ? lt!.deadline : undefined, lateTotal }
 }
 function addPlan(inp: QuoteInput = input.value) {
   const key = (x: QuoteInput) => JSON.stringify([[...x.courseIds].sort(), x.personal ?? [], x.payDate, x.manualTotal ?? null])
