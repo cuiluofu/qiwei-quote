@@ -41,7 +41,7 @@ export function validate(cfg: PricingConfig): Issue[] {
     if (!c.subject?.trim()) err(w, '缺少科目')
     if (!(c.lessons > 0) || !Number.isInteger(c.lessons)) err(w, `节数必须是正整数（现在是 ${c.lessons}）`)
     if (!(c.unitPrice > 0)) err(w, `每节原价必须大于 0（现在是 ${c.unitPrice}）`)
-    if (c.unitPrice > 2000) warn(w, `每节原价 ${c.unitPrice} 元，是否多输了一位？`)
+    if (c.unitPrice > 2000 && c.lessons > 1) warn(w, `每节原价 ${c.unitPrice} 元，是否多输了一位？`)
   }
   for (const p of cfg.personalPrices) {
     if (!(p.hourly > 0)) err(`个性化课程价格`, `${p.grade} ${p.mode} 每小时价格必须大于 0`)

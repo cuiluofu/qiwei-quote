@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // 教务后台：按“活动模板”改价格 → 检查 → 发布 → 可回退。全部在手机上完成。
-import { computed, onMounted, ref, watch } from 'vue'
-import { showToast, showSuccessToast, showConfirmDialog } from 'vant'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { showToast, showSuccessToast, showConfirmDialog, showDialog } from 'vant'
 import type { PricingConfig, Rule, Term, ClassCourse } from '../engine/types'
 import { validate, runCase, ruleTitle } from '../engine/validate'
 import { diffConfig } from '../engine/diff'
@@ -68,14 +68,20 @@ function acceptCase(id: string, amount: number) {
   c.expected = amount; c.source = `教务 ${new Date().toLocaleDateString('zh-CN')} 改为按新规则`
 }
 const publishNote = ref('')
+const publishing = ref(false)
 async function doPublish() {
   if (errors.value.length) return showToast('还有红色问题没解决，不能发布')
-  if (!changes.value.length) return showToast('和当前版本相比没有改动')
-  if (!publishNote.value.trim()) return showToast('请写一句这次改了什么')
+  if (!changes.value.length && pub.value?.id) return showToast('和当前版本相比没有改动')
+  if (!publishNote.value.trim()) return showToast('请先写一句发布说明')
   const cfg = clone(draft.value!); cfg.version = new Date().toISOString().slice(0, 16)
-  await store.publish(cfg, publishNote.value.trim())
-  publishNote.value = ''; showCheck.value = false; showSuccessToast('已发布，老师重新打开报价页即生效')
-  await refresh()
+  publishing.value = true
+  try {
+    await store.publish(cfg, publishNote.value.trim())
+    publishNote.value = ''; showCheck.value = false; showSuccessToast('已发布，老师重新打开报价页即生效')
+    await refresh()
+  } catch (e: any) {
+    showDialog({ title: '发布失败', message: String(e?.message || e) })
+  } finally { publishing.value = false }
 }
 
 // ---------- 历史与回退 ----------
@@ -92,9 +98,46 @@ async function rollback(v: VersionMeta) {
 // ---------- 课程 ----------
 const courseGrade = ref('g8')
 const gradeCourses = computed(() => draft.value?.courses.filter(c => c.grade === courseGrade.value) ?? [])
+const openCourse = ref<string | null>(null)
+const mode = <T,>(xs: T[], d: T): T => {
+  const m = new Map<T, number>(); xs.forEach(x => m.set(x, (m.get(x) ?? 0) + 1))
+  return [...m.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? d
+}
+// 本年级某学期“统一价格表”：参加优惠的课里最常见的每节原价
+const termsOfGrade = computed(() => TERMS.filter(t => gradeCourses.value.some(c => c.term === t.id)))
+const unified = reactive<Record<string, number>>({})
+watch([courseGrade, () => draft.value?.courses.length], () => {
+  for (const t of TERMS) unified[t.id] = mode(gradeCourses.value.filter(c => c.term === t.id && c.promo).map(c => c.unitPrice), 100)
+}, { immediate: true })
+async function applyUnified(term: Term) {
+  const list = gradeCourses.value.filter(c => c.term === term && c.promo)
+  const p = Number(unified[term])
+  if (!(p > 0)) return showToast('请填写每节价格')
+  await showConfirmDialog({ title: `统一${gradeName(courseGrade.value)}${termName(term)}价格`, message: `把 ${list.length} 门参加优惠的课每节原价都改成 ${p} 元？（校长班等不参加优惠的课不动）` })
+  list.forEach(c => { c.unitPrice = p })
+  showSuccessToast('已统一')
+}
+const subjectsOfGrade = computed(() => [...new Set(gradeCourses.value.map(c => c.subject).filter(Boolean))])
+const nc = reactive({ show: false, term: 'winter' as Term, subject: '', name: '', nameTouched: false, lessons: 15, unitPrice: 100, promo: true, countsForMulti: true })
 function addCourse() {
-  const c: ClassCourse = { id: `${courseGrade.value}-${Date.now().toString(36)}`, grade: courseGrade.value, term: 'winter', subject: '', name: `${gradeName(courseGrade.value)}寒假`, lessons: 15, unitPrice: 100, promo: true, countsForMulti: true }
+  const t = (termsOfGrade.value[0]?.id ?? 'winter') as Term
+  Object.assign(nc, { show: true, term: t, subject: '', name: '', nameTouched: false, promo: true, countsForMulti: true })
+  ncDefaults()
+}
+function ncDefaults() {
+  const same = gradeCourses.value.filter(c => c.term === nc.term)
+  nc.lessons = mode(same.map(c => c.lessons), 15)
+  nc.unitPrice = unified[nc.term] ?? mode(same.map(c => c.unitPrice), 100)
+  if (!nc.nameTouched) nc.name = `${gradeName(courseGrade.value)}${termName(nc.term)}${nc.subject}`
+}
+watch(() => [nc.term, nc.subject], ncDefaults)
+function confirmCourse() {
+  if (!nc.subject.trim()) return showToast('请填写科目')
+  if (!(nc.lessons > 0)) return showToast('请填写节数')
+  const c: ClassCourse = { id: `${courseGrade.value}-${nc.term}-${Date.now().toString(36)}`, grade: courseGrade.value, term: nc.term, subject: nc.subject.trim(), name: nc.name.trim() || `${gradeName(courseGrade.value)}${termName(nc.term)}${nc.subject}`, lessons: Number(nc.lessons), unitPrice: Number(nc.unitPrice), promo: nc.promo, countsForMulti: nc.countsForMulti }
   draft.value!.courses.push(c)
+  nc.show = false; openCourse.value = c.id
+  showSuccessToast('已新增，老师端选课里会出现这门课')
 }
 async function removeCourse(c: ClassCourse) {
   const used = draft.value!.rules.filter(r => (r.type === 'coursePrice' && r.courseId === c.id) || (r.type === 'bundle' && r.courseIds.includes(c.id)))
@@ -188,25 +231,57 @@ function importCase() {
           <div class="chips">
             <span v-for="g in draft.grades" :key="g.id" class="chip" :class="{ on: g.id === courseGrade }" @click="courseGrade = g.id">{{ g.name }}</span>
           </div>
-          <div v-for="t in TERMS" :key="t.id">
-            <template v-if="gradeCourses.some(c => c.term === t.id)">
-              <div class="sec">{{ termName(t.id) }}</div>
-              <div v-for="c in gradeCourses.filter(c => c.term === t.id)" :key="c.id" class="card">
-                <van-field v-model="c.name" label="名称" />
-                <van-field v-model="c.subject" label="科目" placeholder="同科连报靠它配对" />
-                <van-field label="学期"><template #input>
-                  <span v-for="x in TERMS" :key="x.id" class="chip sm" :class="{ on: c.term === x.id }" @click="c.term = x.id">{{ x.name }}</span>
-                </template></van-field>
-                <van-field v-model.number="c.lessons" type="digit" label="节数" />
-                <van-field v-model.number="c.unitPrice" type="number" label="每节原价" ><template #extra>元</template></van-field>
-                <van-cell title="参加优惠活动"><template #right-icon><van-switch v-model="c.promo" size="20" /></template></van-cell>
-                <van-cell title="计入多科科数"><template #right-icon><van-switch v-model="c.countsForMulti" size="20" /></template></van-cell>
-                <van-field v-model="c.note" label="备注" placeholder="如：校长班，不参加任何优惠" />
-                <div class="right"><van-button size="mini" type="danger" plain @click="removeCourse(c)">删除这门课</van-button></div>
-              </div>
-            </template>
+          <div class="card">
+            <div class="sec">统一价格表：本年级参加优惠的课按这个每节原价</div>
+            <van-field v-for="t in termsOfGrade.filter(t => gradeCourses.some(c => c.term === t.id && c.promo))" :key="t.id" v-model.number="unified[t.id]" type="number" :label="`${t.name}每节`">
+              <template #extra><span class="muted">元&nbsp;</span><van-button size="mini" plain type="primary" @click="applyUnified(t.id)">应用到全部</van-button></template>
+            </van-field>
           </div>
-          <div class="pad"><van-button block plain icon="plus" @click="addCourse">给{{ gradeName(courseGrade) }}新增课程</van-button></div>
+          <div v-for="t in termsOfGrade" :key="t.id">
+            <div class="sec">{{ termName(t.id) }} · 点课程名展开修改</div>
+            <div class="card">
+              <div v-for="c in gradeCourses.filter(c => c.term === t.id)" :key="c.id" class="crow-wrap">
+                <div class="crow">
+                  <div class="cname" @click="openCourse = openCourse === c.id ? null : c.id">
+                    {{ c.name }}<span v-if="!c.promo" class="tag-np">不参加优惠</span>
+                    <div class="muted">{{ c.subject }} · 每节 {{ c.unitPrice }} 元 · 共 {{ c.lessons * c.unitPrice }} 元</div>
+                  </div>
+                  <van-stepper v-model="c.lessons" integer min="1" max="200" input-width="40px" button-size="26px" />
+                  <span class="muted">节</span>
+                </div>
+                <div v-if="openCourse === c.id" class="cedit">
+                  <van-field v-model="c.name" label="名称" />
+                  <van-field v-model="c.subject" label="科目" placeholder="同科连报靠它配对" />
+                  <van-field label="学期"><template #input>
+                    <span v-for="x in TERMS" :key="x.id" class="chip sm" :class="{ on: c.term === x.id }" @click="c.term = x.id">{{ x.name }}</span>
+                  </template></van-field>
+                  <van-field v-model.number="c.unitPrice" type="number" label="每节原价"><template #extra>元</template></van-field>
+                  <van-cell title="参加优惠活动"><template #right-icon><van-switch v-model="c.promo" size="20" /></template></van-cell>
+                  <van-cell title="计入多科科数"><template #right-icon><van-switch v-model="c.countsForMulti" size="20" /></template></van-cell>
+                  <van-field v-model="c.note" label="备注" placeholder="如：校长班，不参加任何优惠" />
+                  <div class="right"><van-button size="mini" type="danger" plain @click="removeCourse(c)">删除这门课</van-button></div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="pad"><van-button block type="primary" plain icon="plus" @click="addCourse">给{{ gradeName(courseGrade) }}新建课程</van-button></div>
+          <van-popup v-model:show="nc.show" position="bottom" round closeable teleport="body">
+            <div class="pad">
+              <h3>新建{{ gradeName(courseGrade) }}课程</h3>
+              <van-field label="学期"><template #input>
+                <span v-for="x in TERMS" :key="x.id" class="chip sm" :class="{ on: nc.term === x.id }" @click="nc.term = x.id">{{ x.name }}</span>
+              </template></van-field>
+              <van-field v-model="nc.subject" label="科目" placeholder="如：物理" />
+              <div class="chips"><span v-for="sj in subjectsOfGrade" :key="sj" class="chip sm" :class="{ on: nc.subject === sj }" @click="nc.subject = sj">{{ sj }}</span></div>
+              <van-field v-model="nc.name" label="名称" @update:model-value="nc.nameTouched = true" />
+              <van-field label="节数"><template #input><van-stepper v-model="nc.lessons" integer min="1" max="200" /></template></van-field>
+              <van-field v-model.number="nc.unitPrice" type="number" label="每节原价"><template #extra>元</template></van-field>
+              <van-cell title="参加优惠活动"><template #right-icon><van-switch v-model="nc.promo" size="20" /></template></van-cell>
+              <van-cell title="计入多科科数"><template #right-icon><van-switch v-model="nc.countsForMulti" size="20" /></template></van-cell>
+              <div class="muted pad-s">节数和价格默认取本年级同学期最常见的值；多科价、早报等活动会自动套用到新课程。</div>
+              <van-button block type="primary" class="mt" @click="confirmCourse">新建</van-button>
+            </div>
+          </van-popup>
         </van-tab>
 
         <!-- 多科价 -->
@@ -367,7 +442,7 @@ function importCase() {
       <div v-for="c in changes" :key="c" class="chg">· {{ c }}</div>
       <div v-if="!changes.length" class="muted">{{ pub?.id ? '和当前版本相比没有改动' : '第一次发布：把内置初始价格发布到数据库' }}</div>
       <van-field v-model="publishNote" label="发布说明" placeholder="一句话，如：初二早报延到 1 月 5 日" class="mt" />
-      <van-button type="primary" block class="mt" :disabled="!!errors.length || (!changes.length && !!pub?.id)" @click="doPublish">发布到老师端</van-button>
+      <van-button type="primary" block class="mt" :disabled="!!errors.length || (!changes.length && !!pub?.id)" :loading="publishing" @click="doPublish">发布到老师端</van-button>
     </div>
   </van-popup>
 
@@ -391,6 +466,11 @@ function importCase() {
 .chip { padding: 5px 12px; border-radius: 14px; background: #f2f3f5; font-size: 14px; margin-right: 6px; display: inline-block; margin-bottom: 4px; }
 .chip.sm { font-size: 13px; padding: 3px 10px; }
 .chip.on { background: #1989fa; color: #fff; }
+.crow-wrap { border-bottom: 1px solid #f2f3f5; }
+.crow { display: flex; align-items: center; gap: 6px; padding: 10px 12px; }
+.cname { flex: 1; font-size: 15px; cursor: pointer; }
+.cedit { background: #fafafa; padding-bottom: 6px; }
+.tag-np { margin-left: 6px; font-size: 11px; color: #ee0a24; border: 1px solid #ee0a24; border-radius: 4px; padding: 0 4px; }
 .sec { padding: 12px 16px 4px; color: #666; font-size: 13px; }
 .card { background: #fff; margin: 8px 12px; border-radius: 10px; padding: 6px 0; }
 .title { padding: 6px 16px; font-weight: 600; }

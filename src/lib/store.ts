@@ -94,7 +94,9 @@ class CloudBaseStore implements Store {
   // 写操作和草稿都走云函数 qiwei-admin（它检查是否教务账号），网页端对两个集合都不可写
   private async fn(action: string, data: Record<string, unknown> = {}) {
     const app = await this.appP
-    const r = await app.callFunction({ name: 'qiwei-admin', data: { action, ...data } })
+    let r: any
+    try { r = await app.callFunction({ name: 'qiwei-admin', data: { action, ...data } }) }
+    catch (e: any) { throw new Error(`调用云函数 qiwei-admin 失败：${e?.code ?? ''} ${e?.message ?? e}`) }
     const res = r?.result
     if (!res?.ok && action !== 'whoami') throw new Error(res?.msg || '保存失败，请检查网络或云函数 qiwei-admin')
     return res

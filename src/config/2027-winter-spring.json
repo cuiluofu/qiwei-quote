@@ -554,8 +554,19 @@
       "grade": "g9",
       "term": "spring",
       "subject": "物理",
-      "name": "初三春季物理",
-      "lessons": 15,
+      "name": "初三春季物理（自招）",
+      "lessons": 11,
+      "unitPrice": 120,
+      "promo": true,
+      "countsForMulti": true
+    },
+    {
+      "id": "g9-spring-物理等级考",
+      "grade": "g9",
+      "term": "spring",
+      "subject": "物理",
+      "name": "初三春季物理（等级考）",
+      "lessons": 4,
       "unitPrice": 120,
       "promo": true,
       "countsForMulti": true
@@ -565,8 +576,19 @@
       "grade": "g9",
       "term": "spring",
       "subject": "化学",
-      "name": "初三春季化学",
-      "lessons": 15,
+      "name": "初三春季化学（自招）",
+      "lessons": 11,
+      "unitPrice": 120,
+      "promo": true,
+      "countsForMulti": true
+    },
+    {
+      "id": "g9-spring-化学等级考",
+      "grade": "g9",
+      "term": "spring",
+      "subject": "化学",
+      "name": "初三春季化学（等级考）",
+      "lessons": 4,
       "unitPrice": 120,
       "promo": true,
       "countsForMulti": true

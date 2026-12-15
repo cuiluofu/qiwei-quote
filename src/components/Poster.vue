@@ -7,6 +7,7 @@ import { type Plan, yuan, md, savingsBreakdown, courseSummary } from '../lib/pre
 const props = defineProps<{
   cfg: PricingConfig; plans: Plan[]; school: string; gradeName: string
   teacher: string; phone: string; today: string; validDays: number
+  detail?: boolean
 }>()
 const single = computed(() => props.plans.length === 1)
 const p0 = computed(() => props.plans[0])
@@ -40,6 +41,15 @@ const validUntil = computed(() => {
           <span>{{ b.label }}</span><span class="minus">−¥{{ yuan(b.amount) }}</span>
         </div>
       </div>
+      <div v-if="detail" class="card">
+        <div class="sub">计算明细</div>
+        <div v-for="l in p0.quote.lines" :key="l.key" class="dline">
+          <div class="dname">{{ l.name }}（{{ l.qty }}）</div>
+          <div v-for="(s, i) in l.steps" :key="i" class="dstep"><span>{{ i ? '→ ' : '' }}{{ s.label }}</span><span>{{ yuan(s.after) }}</span></div>
+        </div>
+        <div v-for="a in p0.quote.adjustments" :key="a.label" class="dstep"><span>{{ a.label }}</span><span>{{ yuan(a.amount) }}</span></div>
+        <div class="dstep total"><span>合计 {{ yuan(p0.quote.beforeRounding) }}，{{ cfg.rounding.mode === 'floor' ? '抹零' : '取整' }}后</span><b>{{ yuan(p0.quote.total) }}</b></div>
+      </div>
       <div v-if="p0.deadline && p0.lateTotal" class="deadline">
         {{ md(p0.deadline) }}前缴费享此价<br>之后需付 ¥{{ yuan(p0.lateTotal) }}，多付 ¥{{ yuan(p0.lateTotal - p0.quote.total) }}
       </div>
@@ -55,6 +65,14 @@ const validUntil = computed(() => {
           <div class="pay mid"><span class="cur">¥</span>{{ yuan(p.quote.total) }}</div>
           <div class="save small-save">省 ¥{{ yuan(p.quote.savings) }}</div>
           <div v-if="p.quote.perLesson && p.quote.totalLessons" class="per">{{ p.quote.totalLessons }} 节 · 每节 ¥{{ yuan(p.quote.perLesson) }}</div>
+          <div v-if="detail" class="cdetail">
+            <div v-for="b in savingsBreakdown(p.quote)" :key="b.label" class="crow"><span>{{ b.label }}</span><span class="minus">−{{ yuan(b.amount) }}</span></div>
+            <div v-for="l in p.quote.lines" :key="l.key" class="cline">
+              <div class="cname">{{ l.name }}（{{ l.qty }}）</div>
+              <div v-for="(s, i) in l.steps" :key="i" class="cstep">{{ i ? '→ ' : '' }}{{ s.label }} {{ yuan(s.after) }}</div>
+            </div>
+            <div v-for="a in p.quote.adjustments" :key="a.label" class="cstep">{{ a.label }} {{ yuan(a.amount) }}</div>
+          </div>
         </div>
       </div>
       <div v-if="plans.find(p => p.deadline)" class="deadline">
@@ -74,6 +92,15 @@ const validUntil = computed(() => {
 .head { text-align: center; margin-bottom: 28px; }
 .school { font-size: 26px; color: #8a5a2b; letter-spacing: 2px; }
 .title { font-size: 40px; font-weight: 700; margin-top: 8px; }
+.dline { padding: 8px 0; border-bottom: 1px dashed #eadbc8; }
+.dname { font-size: 23px; font-weight: 600; }
+.dstep { display: flex; justify-content: space-between; font-size: 21px; color: #555; line-height: 1.6; font-variant-numeric: tabular-nums; }
+.dstep.total { color: #222; font-size: 23px; margin-top: 8px; }
+.cdetail { text-align: left; margin-top: 12px; border-top: 1px dashed #eadbc8; padding-top: 10px; }
+.crow { display: flex; justify-content: space-between; font-size: 18px; line-height: 1.6; }
+.cline { margin-top: 6px; }
+.cname { font-size: 17px; font-weight: 600; line-height: 1.5; }
+.cstep { font-size: 16px; color: #666; line-height: 1.45; }
 .card { background: #fff; border-radius: 20px; padding: 24px 28px; margin-bottom: 20px; }
 .plan-name { font-size: 30px; font-weight: 700; margin-bottom: 10px; }
 .course { font-size: 26px; line-height: 1.6; }

@@ -107,6 +107,8 @@ const textToCopy = ref('')
 const posterEl = ref<HTMLElement>()
 const posterImg = ref('')
 const posterBusy = ref(false)
+const posterDetail = ref(localStorage.getItem('qw-poster-detail') !== '0')
+watch(posterDetail, v => localStorage.setItem('qw-poster-detail', v ? '1' : '0'))
 async function makePoster() {
   if (!toShow.value.length) return showToast('请先选课')
   posterBusy.value = true; posterImg.value = ''
@@ -223,6 +225,7 @@ async function reportWrong() {
       <van-button size="small" @click="copyText">复制文字</van-button>
       <van-button size="small" type="danger" @click="makePoster">生成海报</van-button>
     </div>
+    <div class="poster-opt"><span>海报带计算明细</span><van-switch v-model="posterDetail" size="18" /></div>
 
     <van-popup v-model:show="showPlans" position="bottom" round closeable style="max-height: 80%">
       <div style="padding: 20px 16px">
@@ -247,7 +250,7 @@ async function reportWrong() {
     </van-popup>
     <div ref="posterEl" class="offscreen">
       <Poster v-if="posterBusy || posterImg" :cfg="cfg" :plans="toShow" :school="SCHOOL" :grade-name="gradeName"
-        :teacher="me.teacher" :phone="me.phone" :today="today" :valid-days="7" />
+        :teacher="me.teacher" :phone="me.phone" :today="today" :valid-days="7" :detail="posterDetail" />
     </div>
 
     <van-dialog v-model:show="manualDlg.show" title="手动改价" show-cancel-button @confirm="saveManual">
@@ -294,6 +297,7 @@ async function reportWrong() {
 .sug-title { font-weight: 600; }
 .sug-btns { margin-top: 6px; display: flex; gap: 8px; }
 .bar { position: fixed; bottom: 0; left: 0; right: 0; display: flex; justify-content: space-around; padding: 10px 8px calc(10px + env(safe-area-inset-bottom)); background: #fff; box-shadow: 0 -2px 8px rgba(0,0,0,.06); }
+.poster-opt { display: flex; justify-content: flex-end; align-items: center; gap: 8px; padding: 8px 16px; font-size: 13px; color: #666; }
 .plan { border-top: 1px solid #eee; padding: 8px 0; }
 .ver { font-size: 12px; color: #999; padding: 4px 16px; }
 .offscreen { position: fixed; left: -10000px; top: 0; }

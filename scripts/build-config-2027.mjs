@@ -32,7 +32,14 @@ const jr = { g7:{price:100, w:['语文','数学','英语','物理','化学'], s:
              g8:{price:110, w:['语文','数学','英语','物理','化学'], s:['语文','数学','英语','物理','化学'], sl:18, boss:180},
              g9:{price:120, w:['语文','数学','英语','物理','化学'], s:['语文','数学','英语','物理','化学'], sl:15, boss:200} }
 for (const [g,d] of Object.entries(jr)) {
-  d.w.forEach(s=>C(g,'winter',s,15,d.price)); d.s.forEach(s=>C(g,'spring',s,d.sl,d.price))
+  d.w.forEach(s=>C(g,'winter',s,15,d.price))
+  for (const s of d.s) {
+    if (g === 'g9' && (s === '物理' || s === '化学')) {
+      // 价格表：初三春季物理、化学 = 自招 11 节 + 等级考 4 节，分开选
+      C(g,'spring',s,11,d.price,{name:`初三春季${s}（自招）`})
+      C(g,'spring',s,4,d.price,{idSuffix:`${s}等级考`,name:`初三春季${s}（等级考）`})
+    } else C(g,'spring',s,d.sl,d.price)
+  }
   const bossNote = '校长班，不参加任何优惠活动'
   C(g,'winter','数学',15,d.boss,{idSuffix:'校长班数学',name:`${grades.find(x=>x.id===g).name}寒假校长班数学`,promo:false,countsForMulti:false,note:bossNote})
   C(g,'spring','数学',d.sl,d.boss,{idSuffix:'校长班数学',name:`${grades.find(x=>x.id===g).name}春季校长班数学`,promo:false,countsForMulti:false,note:bossNote})

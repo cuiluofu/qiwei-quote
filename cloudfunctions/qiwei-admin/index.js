@@ -19,6 +19,15 @@ function isAdmin(uid) {
 }
 
 exports.main = async (event) => {
+  try {
+    return await handle(event)
+  } catch (e) {
+    console.error(e)
+    return { ok: false, msg: '云函数出错：' + (e && (e.message || e.code) || String(e)) }
+  }
+}
+
+async function handle(event) {
   const { uid, anonymous } = caller()
   const action = event && event.action
   if (action === 'whoami') return { ok: true, uid, admin: !anonymous && isAdmin(uid) }
