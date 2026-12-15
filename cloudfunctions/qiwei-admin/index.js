@@ -8,6 +8,22 @@ const db = app.database()
 const VERSIONS = 'pricing_versions'
 const DRAFTS = 'pricing_drafts'
 
+// PG 模式文档库：读/写不存在的文档会抛 “Document not found”，这里统一当作“没有”
+const notFound = e => /not\s*found/i.test(String((e && (e.message || e.code)) || e))
+async function getDraft() {
+  try {
+    const r = await db.collection(DRAFTS).doc('current').get()
+    return (r.data && r.data[0]) || null
+  } catch (e) { if (notFound(e)) return null; throw e }
+}
+async function putDraft(data) {
+  try { await db.collection(DRAFTS).doc('current').set(data) }
+  catch (e) {
+    if (!notFound(e)) throw e
+    await db.collection(DRAFTS).add(Object.assign({ _id: 'current' }, data))
+  }
+}
+
 function caller() {
   const u = app.auth().getUserInfo() || {}
   return { uid: u.uid || '', anonymous: !!u.isAnonymous }
@@ -36,14 +52,13 @@ async function handle(event) {
   }
 
   if (action === 'loadDraft') {
-    const r = await db.collection(DRAFTS).doc('current').get()
-    const d = r.data && r.data[0]
+    const d = await getDraft()
     return { ok: true, draft: d ? { config: d.config, baseId: d.baseId || null, savedAt: d.savedAt } : null }
   }
   if (action === 'saveDraft') {
     const d = event.draft || {}
     if (!d.config) return { ok: false, msg: '草稿是空的' }
-    await db.collection(DRAFTS).doc('current').set({ config: d.config, baseId: d.baseId || null, savedAt: d.savedAt, savedBy: uid })
+    await putDraft({ config: d.config, baseId: d.baseId || null, savedAt: d.savedAt, savedBy: uid })
     return { ok: true }
   }
   if (action === 'discardDraft') {
