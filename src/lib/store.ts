@@ -20,7 +20,17 @@ export interface Store {
   login(username: string, password: string): Promise<void>
   isAdmin(): Promise<boolean>
   logout(): Promise<void>
+  /** 上传大纲图片，返回以后可以存进配置的引用（云存储 fileID，或本机模式下的 data URL） */
+  uploadImage(blob: Blob, name: string): Promise<string>
+  /** 把图片引用换成能直接显示的地址 */
+  imageUrls(refs: string[]): Promise<string[]>
 }
+
+/** 内置图片（public/ 下，如 syllabi/g7-chinese-winter.jpg）和 data URL 直接用；云存储的交给各自实现 */
+const staticUrl = (ref: string) => /^(data:|https?:|blob:)/.test(ref) ? ref : import.meta.env.BASE_URL + ref.replace(/^\//, '')
+const blobToDataUrl = (b: Blob) => new Promise<string>((ok, bad) => {
+  const r = new FileReader(); r.onload = () => ok(String(r.result)); r.onerror = () => bad(r.error); r.readAsDataURL(b)
+})
 
 const clone = <T>(x: T): T => JSON.parse(JSON.stringify(x))
 const now = () => new Date().toISOString()
@@ -53,6 +63,9 @@ class LocalStore implements Store {
   }
   async isAdmin() { return !!localStorage.getItem('qw-admin') }
   async logout() { localStorage.removeItem('qw-admin') }
+  // 本机模式没有服务器：图片直接以 data URL 存进配置（只适合演示，图多了浏览器存不下）
+  async uploadImage(blob: Blob) { return blobToDataUrl(blob) }
+  async imageUrls(refs: string[]) { return refs.map(staticUrl) }
 }
 
 // ---------------- CloudBase ----------------
@@ -145,6 +158,26 @@ class CloudBaseStore implements Store {
   async logout() {
     localStorage.removeItem('qw-admin')
     await (await this.appP).auth().signOut()
+  }
+  // 大纲图片放云存储的 syllabi/ 目录。控制台“云存储 → 权限设置”需设为“所有用户可读，仅创建者及管理员可写”
+  async uploadImage(blob: Blob, name: string) {
+    const app = await this.appP
+    const safe = name.replace(/[^0-9A-Za-z._-]/g, '') || 'img.jpg'
+    const r = await app.uploadFile({ cloudPath: `syllabi/${Date.now().toString(36)}-${safe}`, filePath: blob })
+    const id = (r as { fileID?: string }).fileID
+    if (!id) throw new Error('图片上传失败')
+    return id
+  }
+  async imageUrls(refs: string[]) {
+    const cloud = refs.filter(r => r.startsWith('cloud://'))
+    const map = new Map<string, string>()
+    if (cloud.length) {
+      await this.db() // 确保已登录（老师端匿名）
+      const app = await this.appP
+      const r = await app.getTempFileURL({ fileList: cloud.map(fileID => ({ fileID, maxAge: 3600 })) })
+      for (const f of (r as { fileList?: { fileID: string; tempFileURL: string }[] }).fileList ?? []) map.set(f.fileID, f.tempFileURL)
+    }
+    return refs.map(r => map.get(r) ?? staticUrl(r))
   }
 }
 

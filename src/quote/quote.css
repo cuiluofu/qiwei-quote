@@ -140,3 +140,5 @@
 .qa .switch-row small { display: block; font-size: 12px; color: var(--muted); }
 .qa .busy { padding: 20px 28px; border-radius: 14px; }
 .qa button { font-family: inherit; cursor: pointer; }
+.qa .tile-syl { position: absolute; right: 34px; top: 8px; font-size: 11px; line-height: 16px; padding: 1px 6px; border-radius: 6px; background: #eef2ff; color: #3730a3; }
+.qa .tile.on .tile-syl { background: rgba(255,255,255,.16); color: #fff; }

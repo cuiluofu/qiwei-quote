@@ -2,9 +2,13 @@
 // 选课：按学期分组的课程块、一对一/小组课、校长班老生的入班年级
 import { useQuote } from '../state'
 import { TERMS } from '../../engine/terms'
-import type { ClassCourse, Term } from '../../engine/types'
+import { ref } from 'vue'
+import type { ClassCourse, Syllabus, Term } from '../../engine/types'
+import SyllabusPreview from '../../components/SyllabusPreview.vue'
+import { SCHOOL } from '../state'
 import { openTo, gradesOf } from '../../engine/courses'
-const { cfg, grade, personal, lockEntry, lockOpts, shortName, isSelected, toggle } = useQuote()
+const { cfg, grade, personal, lockEntry, lockOpts, shortName, isSelected, toggle, syllabusOf } = useQuote()
+const preview = ref<Syllabus | null>(null)
 // 本年级的课在前，对本年级开放的其他年级课程（合班课）在后
 const coursesOf = (t: Term) => {
   const list = cfg.value.courses.filter(c => c.term === t && openTo(c, grade.value))
@@ -27,6 +31,7 @@ const addPersonal = () => personal.value.push({ mode: cfg.value.personalModes[0]
             <span class="tick">✓</span>
             <span class="tile-name">{{ shortName(c.name) }}</span>
             <span class="tile-sub">{{ c.lessons }} 节 · ¥{{ c.unitPrice }}/节</span>
+            <span v-if="syllabusOf(c.id)" class="tile-syl" @click.stop="preview = syllabusOf(c.id)!">大纲</span>
             <span v-if="mixed(c)" class="tile-flag mix">{{ mixed(c) }}</span>
             <span v-if="!c.promo" class="tile-flag">不参加优惠</span>
           </button>
@@ -53,4 +58,8 @@ const addPersonal = () => personal.value.push({ mode: cfg.value.personalModes[0]
       </div>
     </div>
   </section>
+
+  <van-popup :show="!!preview" position="bottom" round closeable teleport="body" :style="{ height: '90%' }" @update:show="v => { if (!v) preview = null }">
+    <div style="padding: 44px 12px 20px"><SyllabusPreview v-if="preview" :s="preview" :school="SCHOOL" /></div>
+  </van-popup>
 </template>

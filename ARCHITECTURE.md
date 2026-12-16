@@ -16,6 +16,12 @@ src/
     courses.ts         合班课：课程对哪些年级开放、按学生年级参与优惠
     terms.ts           学期定义（寒/春/暑/秋/集训）和可连报的两期
     format.ts          金额、日期格式
+  syllabus/            课程大纲（和计价无关，可整块拿掉）
+    theme.ts           学科配色、年级强调色
+    motifs.ts          学科图形库，按内容关键词挑图
+    parse.ts           粘贴/PDF 文字 → 课程安排
+    pdf.ts             读 PDF、压缩图片（后台按需加载 pdf.js）
+    blank.ts           新建大纲的默认内容
   lib/
     store.ts           数据存取：CloudBase 或本机演示，两种实现同一接口
     present.ts         给家长看的文案：优惠汇总、课程摘要、文字版、寄语
@@ -34,6 +40,8 @@ src/
     HistorySheet.vue   历史版本与回退
     admin.css          样式，全部挂在 .adm 下
   components/Poster.vue  海报（在页面外渲染再截图，不受页面样式影响）
+  components/SyllabusCard.vue    大纲图（统一模板，同样在页面外渲染再截图；样式类名都带 sy- 前缀）
+  components/SyllabusPreview.vue 大纲预览（后台、老师端共用）
   config/              首次部署用的初始价格（由 scripts/ 生成）
 cloudfunctions/qiwei-admin/  云函数：草稿读写、发布（检查教务白名单）
 tests/                 66 个测试：基准算例、改价、推荐、暑秋、校长班锁价、后台默认值……
@@ -58,6 +66,8 @@ tests/                 66 个测试：基准算例、改价、推荐、暑秋、
 | 改价格、加课、加活动 | 不用改代码，教务后台里改 |
 | 新增一个学期类型 | `engine/terms.ts` 加一行；`engine/types.ts` 的 `Term` 加一个值 |
 | 新增一种优惠 | `engine/types.ts` 加一种规则 → `engine/quote.ts` 流水线里加一步 → `engine/validate.ts` 加检查 → `admin/rules.ts` 加默认值 → `admin/tabs/` 加一个标签页 → 补测试 |
+| 大纲加一个学科配色 / 一种图形 | `syllabus/theme.ts` 加一行 / `syllabus/motifs.ts` 的 `MOTIFS` 加一项（关键词 + 头部图 + 小图标） |
+| 大纲模板加一个区块 | `engine/types.ts` 的 `Syllabus` 加字段 → `components/SyllabusCard.vue` 显示 → `admin/tabs/SyllabusEditor.vue` 编辑 |
 | 课程对多个年级开放（合班课） | 已有：`ClassCourse.alsoFor` + `QuoteInput.grade`，判断统一走 `engine/courses.ts` 的 `openTo/asStudent`，不要在别处再写 `c.grade === grade` |
 | 课程加一个属性（像“老生锁价”） | `types.ts` 加字段 → `quote.ts` 用它 → `admin/tabs/CoursesTab.vue` 加开关 → `diff.ts` 加显示名 → 旧数据需要默认值的话在 `normalize.ts` 里补 |
 | 老师页加一块功能 | `quote/state.ts` 加状态/操作 → `quote/parts/` 新建一个组件 → 在 `quote/QuoteApp.vue` 里摆上 |

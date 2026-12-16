@@ -1,4 +1,5 @@
 import { writeFileSync, readFileSync } from 'node:fs'
+import { syllabi as syllabiSrc } from './syllabi-2027.mjs'
 const out = process.argv[2]
 const grades = [
   ['p1','一年级','primary'],['p2','二年级','primary'],['p3','三年级','primary'],['p4','四年级','primary'],['p5','五年级','primary'],['p6','六年级','primary'],
@@ -81,9 +82,14 @@ rules.push({type:'crossTerm',name:'寒春连报立减',grades:['g12'],terms:['wi
 // 个性化课程量折
 rules.push({type:'volume',name:'一次缴费满额',tiers:[{minHours:20,rate:0.96},{minHours:60,rate:0.92}],poolWithinStage:false})
 
+// 课程大纲：挂到课程上
+const syllabi = syllabiSrc.map(({ courses: ids, ...s }) => {
+  for (const id of ids) { const c = courses.find(x => x.id === id); if (!c) throw new Error('大纲挂的课程不存在 ' + id); c.syllabusId = s.id }
+  return s
+})
 rules.forEach((r, i) => { r.id = `r${String(i + 1).padStart(2, '0')}` })
 const golden = JSON.parse(readFileSync(new URL('../tests/golden-cases.json', import.meta.url)))
 const cases = golden.map(c => ({ id: `c${c.id}`, desc: c.desc, payDate: c.payDate, courseIds: c.courseIds, ...(c.personal ? { personal: c.personal } : {}), expected: c.expected, source: c.source }))
 writeFileSync(out, JSON.stringify({ version:'2027-寒春-v1', title:'2027 寒春价格', rounding:{mode:'floor',at:'end'},
-  grades, personalModes:modes, courses, personalPrices, rules, cases }, null, 2))
+  grades, personalModes:modes, courses, personalPrices, rules, syllabi, cases }, null, 2))
 console.log(courses.length, 'courses', rules.length, 'rules')

@@ -45,6 +45,23 @@ export function validate(cfg: PricingConfig): Issue[] {
     if (!(c.unitPrice > 0)) err(w, `每节原价必须大于 0（现在是 ${c.unitPrice}）`)
     if (c.unitPrice > 2000 && c.lessons > 1) warn(w, `每节原价 ${c.unitPrice} 元，是否多输了一位？`)
   }
+  // 课程大纲
+  const sylIds = new Set<string>()
+  for (const s of cfg.syllabi ?? []) {
+    const w = `大纲「${s.name || s.id}」`
+    if (sylIds.has(s.id)) err(w, '大纲编号重复')
+    sylIds.add(s.id)
+    if (s.kind === 'image' && !s.images?.length) err(w, '还没上传图片')
+    if (s.kind === 'template') {
+      if (!s.title?.trim()) err(w, '缺少大标题')
+      if (!s.units?.length) err(w, '课程安排是空的')
+      ;(s.units ?? []).forEach((u, i) => { if (!u.title?.trim()) err(w, `课程安排第 ${i + 1} 行缺少标题`) })
+    }
+    if (!cfg.courses.some(c => c.syllabusId === s.id)) warn(w, '还没有课程用它')
+  }
+  const unconfirmed = (cfg.syllabi ?? []).filter(s => s.kind === 'template' && s.unconfirmed)
+  if (unconfirmed.length) warn('课程大纲', `${unconfirmed.length} 份大纲的文案还没请任课老师确认：${unconfirmed.map(s => s.name).join('、')}（确认后在大纲里打开“文案已确认”）`)
+  for (const c of cfg.courses) if (c.syllabusId && !sylIds.has(c.syllabusId)) err(`课程「${c.name}」`, '用的大纲已经删除了')
   for (const p of cfg.personalPrices) {
     if (!(p.hourly > 0)) err(`个性化课程价格`, `${p.grade} ${p.mode} 每小时价格必须大于 0`)
   }

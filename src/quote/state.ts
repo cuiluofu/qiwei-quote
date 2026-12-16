@@ -132,12 +132,29 @@ export function createQuoteState() {
   watch(() => toSend.value.map(p => `${p.name}:${p.quote.total}:${p.recommended}`).join('|'), () => { noteEdited.value = false })
   const sendNote = computed(() => withNote.value ? note.value.trim() : '')
 
+  // ---------- 课程大纲 ----------
+  const withSyllabus = useLocalFlag('qw-send-syllabus', true)
+  const syllabusOf = (courseId: string) => {
+    const id = cfg.value.courses.find(c => c.id === courseId)?.syllabusId
+    return id ? cfg.value.syllabi?.find(x => x.id === id) : undefined
+  }
+  /** 要发的方案里涉及的课程：有大纲的（同一份大纲只发一次）和没有大纲的 */
+  const sendSyllabi = computed(() => {
+    const ids = [...new Set(toSend.value.flatMap(p => p.input.courseIds))]
+    const list = ids.map(id => syllabusOf(id)).filter((x): x is NonNullable<typeof x> => !!x)
+    return {
+      list: list.filter((x, i) => list.findIndex(y => y.id === x.id) === i),
+      missing: cfg.value.courses.filter(c => ids.includes(c.id) && !syllabusOf(c.id)).map(c => shortName(c.name)),
+    }
+  })
+
   return {
     today, cfg, cfgNote, loadConfig, me, stu,
     grade, payDate, selected, personal, manual, lockEntry, gradeName, shortName, isSelected, toggle, lockOpts,
     input, q, empty, suggestions, ebDeadline, ebLeft, adopt,
     plans, addPlan, setRecommended, removePlan, toSend,
     withNote, withDetail, note, noteEdited, noteOptions, refreshNote, resetNote, addNote, sendNote,
+    withSyllabus, syllabusOf, sendSyllabi,
   }
 }
 

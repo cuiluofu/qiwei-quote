@@ -11,6 +11,7 @@ import CrossTermTab from './tabs/CrossTermTab.vue'
 import SpecialTab from './tabs/SpecialTab.vue'
 import PersonalTab from './tabs/PersonalTab.vue'
 import GeneralTab from './tabs/GeneralTab.vue'
+import SyllabusTab from './tabs/SyllabusTab.vue'
 import CheckSheet from './CheckSheet.vue'
 import HistorySheet from './HistorySheet.vue'
 import './admin.css'
@@ -25,7 +26,7 @@ const showCheck = ref(false)
 const showHistory = ref(false)
 const TABS = [
   { title: '课程原价', comp: CoursesTab }, { title: '多科价', comp: MultiSubjectTab }, { title: '早报', comp: EarlyBirdTab },
-  { title: '同科连报', comp: CrossTermTab }, { title: '特价打包', comp: SpecialTab }, { title: '一对一', comp: PersonalTab },
+  { title: '同科连报', comp: CrossTermTab }, { title: '特价打包', comp: SpecialTab }, { title: '一对一', comp: PersonalTab }, { title: '课程大纲', comp: SyllabusTab },
   { title: '通用和算例', comp: GeneralTab },
 ]
 const themeVars = { primaryColor: '#151826', switchOnBackground: '#151826', tabsBottomBarColor: '#c9993f', tabActiveTextColor: '#151826', buttonPrimaryBackground: '#151826', buttonPrimaryBorderColor: '#151826', cellGroupInsetRadius: '16px' }

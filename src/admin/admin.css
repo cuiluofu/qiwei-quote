@@ -44,3 +44,14 @@
 .adm .case { padding: 6px 0; border-bottom: 1px solid #f2f3f5; font-size: 14px; }
 .adm .chg { font-size: 14px; margin: 3px 0; }
 .adm .login-err { color: #c00; font-size: 13px; word-break: break-all; user-select: text; margin: 10px 4px; }
+.adm .syl-btns { display: flex; gap: 8px; padding: 8px 16px 10px; flex-wrap: wrap; }
+.adm.syl-ed { background: #f5f6f8; min-height: 100%; padding-bottom: 30px; }
+.adm .syl-line { display: flex; align-items: center; gap: 8px; padding: 6px 16px; }
+.adm .inp-s { flex: 1; min-width: 0; padding: 6px 8px; border: 1px solid #ddd; border-radius: 6px; font-size: 14px; }
+.adm .inp-s.short { flex: 0 0 34%; }
+.adm .syl-item { border-bottom: 1px solid #f0f1f4; padding-bottom: 6px; }
+.adm .syl-item-h { display: flex; justify-content: space-between; padding: 10px 16px 2px; font-size: 13px; color: #888; }
+.adm .syl-item-h .van-icon, .adm .syl-ops .van-icon { font-size: 18px; margin-left: 14px; color: #888; }
+.adm .syl-imgrow { display: flex; gap: 10px; align-items: flex-start; padding: 8px 16px; border-bottom: 1px solid #f0f1f4; }
+.adm .syl-imgrow img { width: 64%; border-radius: 6px; border: 1px solid #eee; }
+.adm .syl-ops { display: flex; flex-direction: column; gap: 14px; }

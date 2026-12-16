@@ -1,32 +1,51 @@
 <script setup lang="ts">
-// 发给家长：学员称呼、寄语（可选）、计算明细（可选）→ 生成海报图片，或复制文字版
+// 发给家长：学员称呼、寄语（可选）、计算明细（可选）、课程大纲（可选）→ 生成海报图片（+ 大纲图），或复制文字版
 import { computed, nextTick, ref } from 'vue'
 import { showToast } from 'vant'
 import { useQuote, SCHOOL } from '../state'
 import { quoteText } from '../../lib/present'
 import Poster from '../../components/Poster.vue'
+import SyllabusCard from '../../components/SyllabusCard.vue'
+import { resolveImages } from '../../lib/images'
 import { renderPoster, copyText } from '../output'
 const show = defineModel<boolean>('show', { required: true })
-const { cfg, stu, me, plans, toSend, gradeName, today, withNote, withDetail, note, noteEdited, noteOptions, resetNote, addNote, sendNote } = useQuote()
+const { cfg, stu, me, plans, toSend, gradeName, today, withNote, withDetail, note, noteEdited, noteOptions, resetNote, addNote, sendNote, withSyllabus, sendSyllabi } = useQuote()
 
 // ---------- 文字版 ----------
 const showText = ref(false)
 const text = computed(() => toSend.value.length
   ? quoteText(cfg.value, toSend.value, gradeName.value, { student: stu.name.trim(), note: sendNote.value, today }) : '')
 
-// ---------- 海报 ----------
+// ---------- 海报（+ 大纲） ----------
 const posterEl = ref<HTMLElement>()
-const img = ref('')
+const sylEl = ref<HTMLElement>()
+const imgs = ref<string[]>([])
 const busy = ref(false)
+const busyText = ref('')
+const rendering = ref(false) // 生成期间才把海报、大纲渲染出来
 async function makePoster() {
   if (!toSend.value.length) return showToast('请先选课')
   show.value = false
-  busy.value = true; img.value = ''
+  busy.value = true; rendering.value = true; imgs.value = []
+  busyText.value = '正在生成海报…'
   await nextTick()
-  try { img.value = await renderPoster(posterEl.value!.firstElementChild as HTMLElement) }
-  catch (e) { showToast('生成失败，请重试'); console.error(e) }
-  finally { busy.value = false }
+  try {
+    const out = [await renderPoster(posterEl.value!.firstElementChild as HTMLElement)]
+    if (withSyllabus.value) {
+      const list = sendSyllabi.value.list
+      const cards = [...(sylEl.value?.querySelectorAll<HTMLElement>('.poster') ?? [])]
+      let t = 0
+      for (const s of list) {
+        busyText.value = `正在生成大纲（${list.indexOf(s) + 1}/${list.length}）…`
+        if (s.kind === 'template') out.push(await renderPoster(cards[t++]))
+        else out.push(...await resolveImages(s.images ?? []))
+      }
+    }
+    imgs.value = out
+  } catch (e) { showToast('生成失败，请重试'); console.error(e) }
+  finally { busy.value = false; rendering.value = false }
 }
+const templateSyllabi = computed(() => withSyllabus.value ? sendSyllabi.value.list.filter(s => s.kind === 'template') : [])
 </script>
 
 <template>
@@ -44,6 +63,7 @@ async function makePoster() {
         <div class="presets"><button v-for="n in noteOptions" :key="n" class="preset" @click="addNote(n)">＋ {{ n }}</button></div>
       </template>
       <label class="switch-row"><span>附带计算明细<small>家长能看到每门课怎么算的</small></span><van-switch v-model="withDetail" size="20" /></label>
+      <label class="switch-row"><span>附带课程大纲<small>{{ sendSyllabi.list.length ? `每门课一张大纲图，共 ${sendSyllabi.list.length} 张` : '选的课都还没有大纲' }}<template v-if="sendSyllabi.list.length && sendSyllabi.missing.length">；{{ sendSyllabi.missing.join('、') }}暂无大纲</template></small></span><van-switch v-model="withSyllabus" size="20" :disabled="!sendSyllabi.list.length" /></label>
       <button class="btn-primary block" @click="makePoster">生成海报图片</button>
       <button class="btn-ghost block" @click="showText = !showText">{{ showText ? '收起文字版' : '不发图？用文字版' }}</button>
       <div v-if="showText" class="txt-prev">
@@ -54,17 +74,21 @@ async function makePoster() {
     </div>
   </van-popup>
 
-  <van-popup v-model:show="busy" :close-on-click-overlay="false" class="busy">正在生成海报…</van-popup>
-  <van-popup :show="!!img" closeable round style="width: 92%; max-height: 92%" @update:show="v => { if (!v) img = '' }">
+  <van-popup v-model:show="busy" :close-on-click-overlay="false" class="busy">{{ busyText }}</van-popup>
+  <van-popup :show="!!imgs.length" closeable round style="width: 92%; max-height: 92%" @update:show="v => { if (!v) imgs = [] }">
     <div style="padding: 40px 12px 14px; text-align: center">
-      <img :src="img" style="width: 100%; border-radius: 8px" />
+      <div v-if="imgs.length > 1" class="muted" style="margin-bottom: 8px">共 {{ imgs.length }} 张：报价海报 + {{ imgs.length - 1 }} 张大纲，逐张长按保存或发送</div>
+      <img v-for="(u, i) in imgs" :key="i" :src="u" style="width: 100%; border-radius: 8px; margin-bottom: 10px" />
       <div class="muted">长按图片保存，或直接发给家长</div>
     </div>
   </van-popup>
   <!-- 海报放到页面外面渲染，不受报价页样式影响 -->
   <Teleport to="body"><div ref="posterEl" style="position: fixed; left: -10000px; top: 0">
-    <Poster v-if="busy || img" :cfg="cfg" :plans="toSend" :school="SCHOOL" :grade-name="gradeName"
+    <Poster v-if="rendering" :cfg="cfg" :plans="toSend" :school="SCHOOL" :grade-name="gradeName"
       :teacher="me.teacher" :phone="me.phone" :today="today" :valid-days="7" :detail="withDetail"
       :student="stu.name.trim()" :student-school="stu.school.trim()" :note="sendNote" />
+  </div></Teleport>
+  <Teleport to="body"><div ref="sylEl" style="position: fixed; left: -10000px; top: 0">
+    <template v-if="rendering"><SyllabusCard v-for="x in templateSyllabi" :key="x.id" :s="x" :school="SCHOOL" /></template>
   </div></Teleport>
 </template>

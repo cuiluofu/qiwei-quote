@@ -20,7 +20,41 @@ export interface ClassCourse {
   priceLock?: boolean
   /** 也对这些年级开放（合班课，如初一初二合班化学挂在初一，这里填 ['g8']）。学生报课时按学生本人年级算优惠 */
   alsoFor?: string[]
+  /** 课程大纲（PricingConfig.syllabi 里的 id）。不填 = 这门课没有大纲，发给家长时跳过 */
+  syllabusId?: string
   note?: string
+}
+
+// ---------- 课程大纲 ----------
+/** 课程安排里的一行：第几节、讲什么 */
+export interface SyllabusUnit {
+  range: string        // “第 1–3 节”“附录”
+  tag?: string         // “专题一”
+  title: string
+  level?: 1 | 2 | 3    // 难度：基础 / 提高 / 拔高
+  points: string[]
+}
+/** 一份大纲。template = 按统一模板生成图片；image = 学校做好的图，原样发 */
+export interface Syllabus {
+  id: string
+  kind: 'template' | 'image'
+  name: string          // 后台里看的名字，如“初三数学寒假”
+  subject: string       // 决定配色和图形
+  grade?: string        // 决定强调色
+  // ---- template ----
+  title?: string        // 海报大标题：“初三数学”
+  subtitle?: string     // “寒假班 · 2027”
+  headline?: string     // 一两句话说清这期学什么，换行用 \n
+  stats?: { value: string; label: string }[]
+  whyTitle?: string     // “为什么是这个寒假”
+  pains?: { title: string; text: string; stress?: string }[]  // stress = 红字强调的后果
+  gains?: { title: string; text: string }[]
+  units?: SyllabusUnit[]
+  footer?: string
+  /** 文案是整理时代写的，还没让任课老师确认 */
+  unconfirmed?: boolean
+  // ---- image ----
+  images?: string[]     // 图片地址：内置图片路径、云存储 fileID 或 data URL
 }
 
 /** 个性化课程（一对一 ~ 一对五、小组课）：按小时计价 */
@@ -111,6 +145,8 @@ export interface PricingConfig {
   courses: ClassCourse[]
   personalPrices: PersonalPrice[]
   rules: Rule[]
+  /** 课程大纲，课程通过 syllabusId 引用 */
+  syllabi?: Syllabus[]
   /** 教务确认过的基准算例：发布前必须全部算对 */
   cases?: GoldenCase[]
 }
