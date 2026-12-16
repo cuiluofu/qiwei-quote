@@ -6,20 +6,22 @@ import { termName } from './terms'
 const TERM = new Proxy({} as Record<string, string>, { get: (_t, k: string) => termName(k) })
 const show = (v: unknown) => v === undefined || v === '' ? '（空）' : typeof v === 'boolean' ? (v ? '是' : '否') : Array.isArray(v) ? v.join('、') : typeof v === 'object' ? JSON.stringify(v) : String(v)
 
-const COURSE_FIELDS: Record<string, string> = { name: '名称', subject: '科目', term: '学期', lessons: '节数', unitPrice: '每节原价', promo: '参加优惠', countsForMulti: '计入科数', priceLock: '老生沿用入班价', note: '备注' }
+const COURSE_FIELDS: Record<string, string> = { name: '名称', subject: '科目', term: '学期', lessons: '节数', unitPrice: '每节原价', promo: '参加优惠', countsForMulti: '计入科数', priceLock: '老生沿用入班价', alsoFor: '也对这些年级开放', note: '备注' }
 const RULE_FIELDS: Record<string, string> = { name: '名称', from: '开始日期', until: '截止日期', rate: '折扣', amountOff: '立减', total: '金额', tiers: '档位', grades: '年级', terms: '学期', subjects: '限定科目', courseIds: '课程', poolWithinStage: '同学段合并' }
 
 export function diffConfig(a: PricingConfig, b: PricingConfig): string[] {
   const out: string[] = []
   if (a.rounding.mode !== b.rounding.mode || a.rounding.at !== b.rounding.at) out.push(`抹零方式：${show(a.rounding)} → ${show(b.rounding)}`)
   if (a.title !== b.title) out.push(`标题：${a.title} → ${b.title}`)
+  const gname = (id: string) => b.grades.find(g => g.id === id)?.name ?? id
   const ac = new Map(a.courses.map(c => [c.id, c])), bc = new Map(b.courses.map(c => [c.id, c]))
   for (const [id, c] of bc) {
     const o = ac.get(id)
     if (!o) { out.push(`新增课程「${c.name}」${TERM[c.term]} ${c.lessons} 节 × ${c.unitPrice} 元`); continue }
     for (const [k, label] of Object.entries(COURSE_FIELDS)) {
       const get = (v: object) => (v as Record<string, unknown>)[k]
-      const x = k === 'priceLock' ? !!get(o) : get(o), y = k === 'priceLock' ? !!get(c) : get(c)
+      const norm = (v: unknown) => k === 'priceLock' ? !!v : k === 'alsoFor' ? ((v as string[] | undefined) ?? []).map(gname).join('、') || undefined : v
+      const x = norm(get(o)), y = norm(get(c))
       if (show(x) !== show(y)) out.push(`「${c.name}」${label}：${show(x)} → ${show(y)}`)
     }
   }

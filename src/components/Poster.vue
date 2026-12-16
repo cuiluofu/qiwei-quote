@@ -4,7 +4,7 @@
 // 截止倒计时与“之后多付”（损失厌恶）、每节/每天单价（心理账户）、对比方案“推荐/每节最低”（折中效应）。
 import { computed } from 'vue'
 import type { PricingConfig } from '../engine/types'
-import { type Plan, yuan, md, savingsBreakdown, courseSummary, daysLeft, foldLabel } from '../lib/present'
+import { type Plan, yuan, md, savingsBreakdown, courseSummary, daysLeft, foldLabel, stripGrade } from '../lib/present'
 
 const props = defineProps<{
   cfg: PricingConfig; plans: Plan[]; school: string; gradeName: string
@@ -24,7 +24,7 @@ const cheapestId = computed(() => {
   return xs.some(p => p.quote.perLesson! > min.quote.perLesson! + 0.5) ? min.id : ''
 })
 const money = (x: number) => yuan(Math.round(x * 100) / 100)
-const shortName = (n: string) => n.replace(props.gradeName, '')
+const shortName = (n: string) => stripGrade(n, props.gradeName, props.cfg.grades)
 </script>
 
 <template>

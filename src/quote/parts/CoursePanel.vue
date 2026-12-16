@@ -2,9 +2,17 @@
 // 选课：按学期分组的课程块、一对一/小组课、校长班老生的入班年级
 import { useQuote } from '../state'
 import { TERMS } from '../../engine/terms'
-import type { Term } from '../../engine/types'
+import type { ClassCourse, Term } from '../../engine/types'
+import { openTo, gradesOf } from '../../engine/courses'
 const { cfg, grade, personal, lockEntry, lockOpts, shortName, isSelected, toggle } = useQuote()
-const coursesOf = (t: Term) => cfg.value.courses.filter(c => c.grade === grade.value && c.term === t)
+// 本年级的课在前，对本年级开放的其他年级课程（合班课）在后
+const coursesOf = (t: Term) => {
+  const list = cfg.value.courses.filter(c => c.term === t && openTo(c, grade.value))
+  return [...list.filter(c => c.grade === grade.value), ...list.filter(c => c.grade !== grade.value)]
+}
+const gname = (id: string) => cfg.value.grades.find(g => g.id === id)?.name ?? id
+/** 合班标记：本年级的课写“初一初二合班”；其他年级开放过来的写“初一的课·合班” */
+const mixed = (c: ClassCourse) => !c.alsoFor?.length ? '' : c.grade === grade.value ? `${gradesOf(c).map(gname).join('')}合班` : `${gname(c.grade)}的课 · 合班`
 const addPersonal = () => personal.value.push({ mode: cfg.value.personalModes[0]?.id ?? '1v1', hours: 20 })
 </script>
 
@@ -19,6 +27,7 @@ const addPersonal = () => personal.value.push({ mode: cfg.value.personalModes[0]
             <span class="tick">✓</span>
             <span class="tile-name">{{ shortName(c.name) }}</span>
             <span class="tile-sub">{{ c.lessons }} 节 · ¥{{ c.unitPrice }}/节</span>
+            <span v-if="mixed(c)" class="tile-flag mix">{{ mixed(c) }}</span>
             <span v-if="!c.promo" class="tile-flag">不参加优惠</span>
           </button>
         </div>

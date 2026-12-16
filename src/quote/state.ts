@@ -5,7 +5,7 @@ import type { PricingConfig, QuoteInput } from '../engine/types'
 import { quote } from '../engine/quote'
 import { suggest, earlyBirdDeadline, lateQuote } from '../engine/suggest'
 import { TERM_NAME_RE } from '../engine/terms'
-import { type Plan, daysLeft, noteCandidates, defaultNote } from '../lib/present'
+import { type Plan, daysLeft, noteCandidates, defaultNote, stripGrade } from '../lib/present'
 import { store, bundledConfig } from '../lib/store'
 import { useLocalRef, useLocalFlag } from './local'
 
@@ -14,7 +14,7 @@ const LETTERS = 'ABC'
 const MAX_PLANS = 3
 /** 北京时间的今天 */
 export const todayCN = () => new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10)
-const inputKey = (x: QuoteInput) => JSON.stringify([[...x.courseIds].sort(), x.personal ?? [], x.payDate, x.manualTotal ?? null, x.entryGrade ?? null])
+const inputKey = (x: QuoteInput) => JSON.stringify([[...x.courseIds].sort(), x.personal ?? [], x.payDate, x.manualTotal ?? null, x.entryGrade ?? null, x.grade ?? null])
 
 export function createQuoteState() {
   const today = todayCN()
@@ -44,8 +44,8 @@ export function createQuoteState() {
   watch(grade, () => { selected.value = []; personal.value = []; manual.value = undefined; for (const k in lockEntry) delete lockEntry[k] })
 
   const gradeName = computed(() => cfg.value.grades.find(g => g.id === grade.value)?.name ?? '')
-  /** 课程名去掉年级、学期，用在选课块上 */
-  const shortName = (n: string) => n.replace(gradeName.value, '').replace(TERM_NAME_RE, '')
+  /** 课程名去掉本年级、学期，用在选课块上（合班课保留它自己的年级名，如“初一初二合班化学”） */
+  const shortName = (n: string) => stripGrade(n, gradeName.value, cfg.value.grades).replace(TERM_NAME_RE, '')
   const isSelected = (id: string) => selected.value.includes(id)
   function toggle(id: string) {
     selected.value = isSelected(id) ? selected.value.filter(x => x !== id) : [...selected.value, id]
@@ -80,6 +80,7 @@ export function createQuoteState() {
     personal: personal.value.filter(p => p.hours > 0).map(p => ({ grade: grade.value, mode: p.mode, hours: p.hours })),
     manualTotal: manual.value,
     entryGrade: entryGrade.value,
+    grade: grade.value,
   }))
   const q = computed(() => quote(cfg.value, input.value))
   const empty = computed(() => !selected.value.length && !input.value.personal!.length)

@@ -2,6 +2,7 @@ import type {
   PricingConfig, QuoteInput, Quote, QuoteLine, Adjustment, ClassCourse, DateWindow,
   MultiSubjectRule, CoursePriceRule, BundleRule, EarlyBirdRule, CrossTermRule, VolumeRule,
 } from './types'
+import { asStudent } from './courses'
 
 // 计价流水线（顺序固定）：原价 → 定价（多科价 / 整期特价 / 打包价）→ 折扣（早报、连报，相乘）→ 立减 → 抹零
 
@@ -30,7 +31,7 @@ export function quote(cfg: PricingConfig, input: QuoteInput): Quote {
   for (const id of input.courseIds) {
     const c = byId.get(id)
     if (!c) { warnings.push(`找不到课程 ${id}，未计入`); continue }
-    selected.push(lockedCourse(cfg, c, input.entryGrade?.[c.id], locked))
+    selected.push(asStudent(lockedCourse(cfg, c, input.entryGrade?.[c.id], locked), input.grade))
   }
   const rules = cfg.rules
   const lines: QuoteLine[] = []

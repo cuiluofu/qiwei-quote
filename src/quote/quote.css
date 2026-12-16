@@ -49,6 +49,7 @@
 .qa .tile-name { font-size: 15px; font-weight: 600; color: #151826; padding-right: 18px; }
 .qa .tile-sub { font-size: 12px; color: var(--muted); }
 .qa .tile-flag { font-size: 11px; color: var(--red); }
+.qa .tile-flag.mix { color: #1d4ed8; }
 .qa .tick { position: absolute; right: 8px; top: 8px; width: 18px; height: 18px; border-radius: 50%; border: 1.5px solid #d8dbe3; color: transparent; font-size: 11px; display: grid; place-items: center; }
 .qa .tile.on { background: var(--ink); border-color: var(--ink); box-shadow: 0 6px 16px rgba(21,24,38,.22); }
 .qa .tile.on .tile-name { color: #fff; }

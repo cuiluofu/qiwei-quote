@@ -19,6 +19,7 @@
 .adm .cname { flex: 1; font-size: 15px; cursor: pointer; }
 .adm .cedit { background: #fafafa; padding-bottom: 6px; }
 .adm .tag-np { margin-left: 6px; font-size: 11px; color: #ee0a24; border: 1px solid #ee0a24; border-radius: 4px; padding: 0 4px; }
+.adm .tag-mix { margin-left: 6px; font-size: 11px; color: #1989fa; border: 1px solid #1989fa; border-radius: 4px; padding: 0 4px; }
 .adm .sec { padding: 12px 16px 4px; color: #666; font-size: 13px; }
 .adm .card { background: #fff; margin: 8px 12px; border-radius: 10px; padding: 6px 0; }
 .adm .title { padding: 6px 16px; font-weight: 600; }

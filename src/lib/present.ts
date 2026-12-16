@@ -53,7 +53,8 @@ export function courseSummary(cfg: PricingConfig, input: QuoteInput): string[] {
     const g = cs.filter(c => c.term === t)
     if (!g.length) continue
     const same = g.every(c => c.lessons === g[0].lessons)
-    const names = g.map(c => c.name.replace(/^(初|高|[一二三四五六]年级)?[一二三]?/, '').replace(TERM_NAME_RE, '') || c.subject)
+    const gname = (id: string) => cfg.grades.find(x => x.id === id)?.name ?? ''
+    const names = g.map(c => stripGrade(c.name, gname(input.grade ?? c.grade), cfg.grades).replace(TERM_NAME_RE, '') || c.subject)
     out.push(same
       ? `${termName(t)}：${names.join('、')}（${g.length > 1 ? '各 ' : ''}${g[0].lessons} 节）`
       : `${termName(t)}：${g.map((c, i) => `${names[i]} ${c.lessons} 节`).join('、')}`)
@@ -138,3 +139,10 @@ export function noteCandidates(plans: Plan[], today: string, cfg?: PricingConfig
   return out
 }
 export const defaultNote = (plans: Plan[], today: string, cfg?: PricingConfig) => noteCandidates(plans, today, cfg).slice(0, 2).join('')
+
+/** 课程名去掉开头的学生年级（“初二寒假数学”→“寒假数学”）。合班课“初一初二合班化学”去掉后还是年级开头，就保留原名 */
+export function stripGrade(name: string, gradeName: string, grades: { name: string }[]): string {
+  if (!gradeName || !name.startsWith(gradeName)) return name
+  const rest = name.slice(gradeName.length)
+  return grades.some(g => rest.startsWith(g.name)) ? name : rest
+}

@@ -1,6 +1,7 @@
 // 发布前的检查：格式、数值合理性、规则冲突、基准算例。error 会阻止发布，warn 只提示。
 import type { PricingConfig, Rule, DateWindow, GoldenCase } from './types'
 import { quote } from './quote'
+import { openTo } from './courses'
 import { termName, pairShort } from './terms'
 
 export interface Issue { level: 'error' | 'warn'; where: string; msg: string }
@@ -22,7 +23,7 @@ export function ruleTitle(cfg: PricingConfig, r: Rule): string {
 }
 
 export function runCase(cfg: PricingConfig, c: GoldenCase) {
-  return quote(cfg, { payDate: c.payDate, courseIds: c.courseIds, personal: c.personal, entryGrade: c.entryGrade })
+  return quote(cfg, { payDate: c.payDate, courseIds: c.courseIds, personal: c.personal, entryGrade: c.entryGrade, grade: c.grade })
 }
 
 export function validate(cfg: PricingConfig): Issue[] {
@@ -37,6 +38,7 @@ export function validate(cfg: PricingConfig): Issue[] {
     if (courseIds.has(c.id)) err(w, '课程编号重复')
     courseIds.add(c.id)
     if (!gradeIds.has(c.grade)) err(w, '年级不存在')
+    for (const g of c.alsoFor ?? []) if (!gradeIds.has(g)) err(w, `开放给的年级 ${g} 不存在`)
     if (!c.name?.trim()) err(w, '缺少名称')
     if (!c.subject?.trim()) err(w, '缺少科目')
     if (!(c.lessons > 0) || !Number.isInteger(c.lessons)) err(w, `节数必须是正整数（现在是 ${c.lessons}）`)
@@ -69,7 +71,7 @@ export function validate(cfg: PricingConfig): Issue[] {
           if (i && x.minSubjects === t[i - 1].minSubjects) err(w, `有两个“${x.minSubjects} 科”档位`)
           if (i && o < offOf(t[i - 1])) err(w, `${x.minSubjects} 科每节只减 ${o} 元，比 ${t[i - 1].minSubjects} 科的 ${offOf(t[i - 1])} 元还少，报得越多反而越贵`)
         })
-        const list = cfg.courses.filter(c => c.grade === r.grade && c.term === r.term && c.promo && c.countsForMulti)
+        const list = cfg.courses.filter(c => openTo(c, r.grade) && c.term === r.term && c.promo && c.countsForMulti)
         if (!list.length) warn(w, '这个年级这个学期没有参加多科价的课程')
         const maxOff = Math.max(0, ...t.map(offOf))
         for (const c of list) if (maxOff >= c.unitPrice) err(w, `每节减 ${maxOff} 元，已经不低于「${c.name}」原价 ${c.unitPrice} 元`)

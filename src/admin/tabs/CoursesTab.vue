@@ -10,6 +10,14 @@ import GradeChips from './GradeChips.vue'
 const { courseGrade, gradeName } = useAdmin()
 const d = useDraft()
 const gradeCourses = computed(() => d.value.courses.filter(c => c.grade === courseGrade.value))
+/** 其他年级对本年级开放的课（合班课），只展示，去它自己的年级里改 */
+const openedHere = computed(() => d.value.courses.filter(c => c.grade !== courseGrade.value && c.alsoFor?.includes(courseGrade.value)))
+const otherGrades = computed(() => d.value.grades.filter(g => g.id !== courseGrade.value))
+function toggleAlso(c: { alsoFor?: string[] }, g: string) {
+  const xs = c.alsoFor ?? []
+  const next = xs.includes(g) ? xs.filter(x => x !== g) : [...xs, g]
+  if (next.length) c.alsoFor = next; else delete c.alsoFor
+}
 const termsOfGrade = computed(() => TERMS.filter(t => gradeCourses.value.some(c => c.term === t.id)))
 const promoTerms = computed(() => termsOfGrade.value.filter(t => gradeCourses.value.some(c => c.term === t.id && c.promo)))
 const openCourse = ref<string | null>(null)
@@ -36,10 +44,10 @@ async function applyUnified(term: Term) {
 
 // ---------- 新建课程 ----------
 const subjectsOfGrade = computed(() => [...new Set(gradeCourses.value.map(c => c.subject).filter(Boolean))])
-const nc = reactive({ show: false, term: 'winter' as Term, subject: '', name: '', nameTouched: false, lessons: 15, unitPrice: 100, promo: true, countsForMulti: true })
+const nc = reactive({ alsoFor: [] as string[], show: false, term: 'winter' as Term, subject: '', name: '', nameTouched: false, lessons: 15, unitPrice: 100, promo: true, countsForMulti: true })
 const autoName = () => `${gradeName(courseGrade.value)}${termName(nc.term)}${nc.subject}`
 function openNew() {
-  Object.assign(nc, { show: true, term: termsOfGrade.value[0]?.id ?? 'winter', subject: '', name: '', nameTouched: false, promo: true, countsForMulti: true })
+  Object.assign(nc, { alsoFor: [], show: true, term: termsOfGrade.value[0]?.id ?? 'winter', subject: '', name: '', nameTouched: false, promo: true, countsForMulti: true })
   fillDefaults()
 }
 function fillDefaults() {
@@ -56,6 +64,7 @@ function createCourse() {
     id: `${courseGrade.value}-${nc.term}-${Date.now().toString(36)}`, grade: courseGrade.value, term: nc.term,
     subject: nc.subject.trim(), name: nc.name.trim() || autoName(), lessons: Number(nc.lessons), unitPrice: Number(nc.unitPrice),
     promo: nc.promo, countsForMulti: nc.countsForMulti,
+    ...(nc.alsoFor.length ? { alsoFor: [...nc.alsoFor] } : {}),
   }
   d.value.courses.push(c)
   nc.show = false; openCourse.value = c.id
@@ -86,7 +95,7 @@ async function removeCourse(c: ClassCourse) {
       <div v-for="c in gradeCourses.filter(c => c.term === t.id)" :key="c.id" class="crow-wrap">
         <div class="crow">
           <div class="cname" @click="openCourse = openCourse === c.id ? null : c.id">
-            {{ c.name }}<span v-if="!c.promo" class="tag-np">不参加优惠</span>
+            {{ c.name }}<span v-if="!c.promo" class="tag-np">不参加优惠</span><span v-if="c.alsoFor?.length" class="tag-mix">也对{{ c.alsoFor.map(gradeName).join('、') }}开放</span>
             <div class="muted">{{ c.subject }} · 每节 {{ c.unitPrice }} 元 · 共 {{ c.lessons * c.unitPrice }} 元</div>
           </div>
           <van-stepper v-model="c.lessons" integer min="1" max="200" input-width="40px" button-size="26px" />
@@ -99,6 +108,10 @@ async function removeCourse(c: ClassCourse) {
             <span v-for="x in TERMS" :key="x.id" class="chip sm" :class="{ on: c.term === x.id }" @click="c.term = x.id">{{ x.name }}</span>
           </div></template></van-field>
           <van-field v-model.number="c.unitPrice" type="number" label="每节原价"><template #extra>元</template></van-field>
+          <van-field label="也对这些年级开放"><template #input><div>
+            <span v-for="g in otherGrades" :key="g.id" class="chip sm" :class="{ on: c.alsoFor?.includes(g.id) }" @click="toggleAlso(c, g.id)">{{ g.name }}</span>
+            <div class="muted">合班课用，如初一初二合班化学：挂在初一，这里勾初二。初二学生报它时算初二的一科，按初二的优惠算</div>
+          </div></template></van-field>
           <van-cell title="参加优惠活动"><template #right-icon><van-switch v-model="c.promo" size="20" /></template></van-cell>
           <van-cell title="计入多科科数"><template #right-icon><van-switch v-model="c.countsForMulti" size="20" /></template></van-cell>
           <van-cell title="老生沿用入班年级价格" label="如校长班：初一入班 160，到初三仍按 160。各年级同科目的课都要打开">
@@ -110,6 +123,15 @@ async function removeCourse(c: ClassCourse) {
       </div>
     </div>
   </div>
+  <template v-if="openedHere.length">
+    <div class="sec">其他年级对{{ gradeName(courseGrade) }}开放的合班课 · 去它所在的年级修改</div>
+    <div class="card">
+      <div v-for="c in openedHere" :key="c.id" class="crow"><div class="cname" @click="courseGrade = c.grade; openCourse = c.id">
+        {{ c.name }}<span class="tag-mix">{{ gradeName(c.grade) }}的课</span>
+        <div class="muted">{{ termName(c.term) }} · {{ c.subject }} · {{ c.lessons }} 节 × {{ c.unitPrice }} 元</div>
+      </div></div>
+    </div>
+  </template>
   <div class="pad"><van-button block type="primary" plain icon="plus" @click="openNew">给{{ gradeName(courseGrade) }}新建课程</van-button></div>
 
   <van-popup v-model:show="nc.show" position="bottom" round closeable teleport="body">
@@ -123,6 +145,10 @@ async function removeCourse(c: ClassCourse) {
       <van-field v-model="nc.name" label="名称" @update:model-value="nc.nameTouched = true" />
       <van-field label="节数"><template #input><van-stepper v-model="nc.lessons" integer min="1" max="200" /></template></van-field>
       <van-field v-model.number="nc.unitPrice" type="number" label="每节原价"><template #extra>元</template></van-field>
+      <van-field label="也对这些年级开放"><template #input><div>
+            <span v-for="g in otherGrades" :key="g.id" class="chip sm" :class="{ on: nc.alsoFor?.includes(g.id) }" @click="toggleAlso(nc, g.id)">{{ g.name }}</span>
+            <div class="muted">合班课用，如初一初二合班化学：挂在初一，这里勾初二。初二学生报它时算初二的一科，按初二的优惠算</div>
+          </div></template></van-field>
       <van-cell title="参加优惠活动"><template #right-icon><van-switch v-model="nc.promo" size="20" /></template></van-cell>
       <van-cell title="计入多科科数"><template #right-icon><van-switch v-model="nc.countsForMulti" size="20" /></template></van-cell>
       <div class="muted pad-s">节数和价格默认取本年级同学期最常见的值；多科价、早报等活动会自动套用到新课程。</div>

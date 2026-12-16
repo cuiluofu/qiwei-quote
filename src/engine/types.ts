@@ -18,6 +18,8 @@ export interface ClassCourse {
   countsForMulti: boolean
   /** 老生沿用入班年级的价格（如校长班：初一入班 160，到初二、初三仍按 160） */
   priceLock?: boolean
+  /** 也对这些年级开放（合班课，如初一初二合班化学挂在初一，这里填 ['g8']）。学生报课时按学生本人年级算优惠 */
+  alsoFor?: string[]
   note?: string
 }
 
@@ -120,6 +122,8 @@ export interface GoldenCase {
   courseIds: string[]
   personal?: { grade: string; mode: string; hours: number }[]
   entryGrade?: Record<string, string>
+  /** 学生年级（报跨年级课程时用） */
+  grade?: string
   expected: number
   source?: string
 }
@@ -133,6 +137,8 @@ export interface QuoteInput {
   manualTotal?: { amount: number; reason: string }
   /** 锁价课程的入班年级：课程 id → 年级 id。不填 = 按当前年级新生价 */
   entryGrade?: Record<string, string>
+  /** 学生本人年级。报对本年级开放的跨年级课程时，优惠按这个年级算；不填 = 按课程所属年级 */
+  grade?: string
 }
 
 // ---------- 输出 ----------

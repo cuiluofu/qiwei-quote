@@ -27,7 +27,7 @@ function importCase() {
     ...cfg.courses.filter(c => r.input.courseIds.includes(c.id)).map(c => c.name),
     ...(r.input.personal ?? []).map(p => `${gradeName(p.grade)}${cfg.personalModes.find(m => m.id === p.mode)?.name}${p.hours}小时`),
   ]
-  const base = { payDate: r.input.payDate, courseIds: r.input.courseIds, personal: r.input.personal?.length ? r.input.personal : undefined, entryGrade: r.input.entryGrade }
+  const base = { payDate: r.input.payDate, courseIds: r.input.courseIds, personal: r.input.personal?.length ? r.input.personal : undefined, entryGrade: r.input.entryGrade, grade: r.input.grade }
   const got = runCase(cfg, { id: '', desc: '', expected: 0, ...base }).total
   cfg.cases = cfg.cases ?? []
   cfg.cases.push({ id: `c${Date.now().toString(36)}`, desc: `${names.join('+')}（${r.input.payDate} 缴费）`, ...base,

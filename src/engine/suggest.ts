@@ -1,5 +1,6 @@
 import type { PricingConfig, QuoteInput, Quote, EarlyBirdRule, CrossTermRule, VolumeRule, MultiSubjectRule } from './types'
 import { quote, active } from './quote'
+import { asStudent, openTo } from './courses'
 
 export interface Suggestion {
   kind: 'addSubject' | 'crossTerm' | 'volume' | 'earlyBird'
@@ -30,7 +31,7 @@ export function lateQuote(cfg: PricingConfig, input: QuoteInput): { deadline: st
 
 /** 当前报名适用的最早早报截止日 */
 export function earlyBirdDeadline(cfg: PricingConfig, input: QuoteInput): string | undefined {
-  const courses = cfg.courses.filter(c => input.courseIds.includes(c.id) && c.promo)
+  const courses = cfg.courses.filter(c => input.courseIds.includes(c.id) && c.promo).map(c => asStudent(c, input.grade))
   const ds = cfg.rules.filter((r): r is EarlyBirdRule => r.type === 'earlyBird')
     .filter(r => active(r, input.payDate) && r.until && courses.some(c => r.grades.includes(c.grade) && r.terms.includes(c.term)))
     .map(r => r.until!)
@@ -40,7 +41,7 @@ export function earlyBirdDeadline(cfg: PricingConfig, input: QuoteInput): string
 export function suggest(cfg: PricingConfig, input: QuoteInput): Suggestion[] {
   const base = quote(cfg, input)
   const out: Suggestion[] = []
-  const sel = cfg.courses.filter(c => input.courseIds.includes(c.id))
+  const sel = cfg.courses.filter(c => input.courseIds.includes(c.id)).map(c => asStudent(c, input.grade))
   const promoSel = sel.filter(c => c.promo)
   const mk = (kind: Suggestion['kind'], title: string, detail: (q: Quote, d: number) => string, next: QuoteInput) => {
     const q = quote(cfg, next)
@@ -59,7 +60,9 @@ export function suggest(cfg: PricingConfig, input: QuoteInput): Suggestion[] {
     if (!better) continue
     // 候选：同年级同学期还没报的科目，每科取一门；挑“新增部分每节最便宜”的那门（节数不同的科目也公平比较）
     const seen = new Set<string>()
-    const cands = cfg.courses.filter(c => c.grade === grade && c.term === term && c.promo && c.countsForMulti && !have.has(c.subject)
+    // 本年级的课优先，合班课其次
+    const pool = [...cfg.courses].sort((a, b) => Number(a.grade !== grade) - Number(b.grade !== grade))
+    const cands = pool.filter(c => openTo(c, grade) && c.term === term && c.promo && c.countsForMulti && !have.has(c.subject)
       && !input.courseIds.includes(c.id) && !seen.has(c.subject) && seen.add(c.subject))
     if (!cands.length) continue
     const scored = cands.map(c => ({ c, q: quote(cfg, { ...input, courseIds: [...input.courseIds, c.id] }) }))
@@ -84,7 +87,8 @@ export function suggest(cfg: PricingConfig, input: QuoteInput): Suggestion[] {
       const other = c.term === t1 ? t2 : c.term === t2 ? t1 : undefined
       if (!other) continue
       if (promoSel.some(x => x.grade === c.grade && x.term === other && x.subject === c.subject)) continue
-      const o = cfg.courses.find(x => x.grade === c.grade && x.term === other && x.subject === c.subject && x.promo)
+      const same = (x: typeof c) => x.term === other && x.subject === c.subject && x.promo
+      const o = cfg.courses.find(x => x.grade === c.grade && same(x)) ?? cfg.courses.find(x => openTo(x, c.grade) && same(x))
       if (o && !add.includes(o.id) && !input.courseIds.includes(o.id)) add.push(o.id)
     }
     if (!add.length) continue

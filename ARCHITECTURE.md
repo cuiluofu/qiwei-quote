@@ -13,6 +13,7 @@ src/
     validate.ts        发布前检查 + 算例核对
     diff.ts            两个版本之间“改了什么”
     normalize.ts       旧数据升级（读入时自动做）
+    courses.ts         合班课：课程对哪些年级开放、按学生年级参与优惠
     terms.ts           学期定义（寒/春/暑/秋/集训）和可连报的两期
     format.ts          金额、日期格式
   lib/
@@ -57,6 +58,7 @@ tests/                 66 个测试：基准算例、改价、推荐、暑秋、
 | 改价格、加课、加活动 | 不用改代码，教务后台里改 |
 | 新增一个学期类型 | `engine/terms.ts` 加一行；`engine/types.ts` 的 `Term` 加一个值 |
 | 新增一种优惠 | `engine/types.ts` 加一种规则 → `engine/quote.ts` 流水线里加一步 → `engine/validate.ts` 加检查 → `admin/rules.ts` 加默认值 → `admin/tabs/` 加一个标签页 → 补测试 |
+| 课程对多个年级开放（合班课） | 已有：`ClassCourse.alsoFor` + `QuoteInput.grade`，判断统一走 `engine/courses.ts` 的 `openTo/asStudent`，不要在别处再写 `c.grade === grade` |
 | 课程加一个属性（像“老生锁价”） | `types.ts` 加字段 → `quote.ts` 用它 → `admin/tabs/CoursesTab.vue` 加开关 → `diff.ts` 加显示名 → 旧数据需要默认值的话在 `normalize.ts` 里补 |
 | 老师页加一块功能 | `quote/state.ts` 加状态/操作 → `quote/parts/` 新建一个组件 → 在 `quote/QuoteApp.vue` 里摆上 |
 | 海报改样式 | `components/Poster.vue`（数据来自 `lib/present.ts`，和文字版共用） |
