@@ -87,7 +87,7 @@ async function aiWrite() {
     Object.assign(x, { headline: d.headline, stats: d.stats, whyTitle: d.whyTitle || x.whyTitle, pains: d.pains, gains: d.gains, unconfirmed: true })
     if (!x.units?.length && d.units) x.units = d.units
     showToast('AI 已起草，请逐条核对后再上线')
-  } catch (e) { showDialog({ title: 'AI 没写成', message: errMsg(e) }) } finally { aiBusy.value = false }
+  } catch (e) { console.error('AI 调用出错', e); showDialog({ title: 'AI 没写成', message: errMsg(e) }) } finally { aiBusy.value = false }
 }
 
 // ---------- 原图 ----------

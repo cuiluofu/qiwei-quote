@@ -215,14 +215,17 @@ class CloudBaseStore implements Store {
     const app = await this.appP
     const model = app.ai().createModel('cloudbase')
     // 用流式：一边写一边收，界面能显示进度；也避开长请求被网关掐断
-    const r = await model.streamText({ model: AI_MODEL, messages }, { timeout: 180_000 })
-    if (r.error) throw new Error('AI 调用失败：' + (r.error?.message ?? JSON.stringify(r.error)) + `（模型 ${AI_MODEL}）`)
+    let r: Awaited<ReturnType<typeof model.streamText>>
+    try { r = await model.streamText({ model: AI_MODEL, messages }, { timeout: 180_000 }) } catch (e) { throw new Error(`AI 调用失败（模型 ${AI_MODEL}）：${errText(e)}`) }
+    if (r.error) throw new Error('AI 调用失败：' + errText(r.error) + `（模型 ${AI_MODEL}）`)
     let text = ''
-    for await (const piece of r.textStream) { text += piece ?? ''; onProgress?.(text.length) }
+    try { for await (const piece of r.textStream) { text += piece ?? ''; onProgress?.(text.length) } } catch (e) { throw new Error(`AI 返回中断（模型 ${AI_MODEL}）：${errText(e)}`) }
     if (!text) throw new Error(`AI 没有返回内容（模型 ${AI_MODEL}，请确认控制台已开通、套餐抵扣已打开）`)
     return text
   }
 }
+const errText = (e: unknown) => e instanceof Error ? e.message : (() => { try { return JSON.stringify(e).slice(0, 300) } catch { return String(e) } })()
+
 /** 云存储桶名（PG 模式云存储要求路径以桶名开头），构建时 VITE_STORAGE_BUCKET 可改 */
 const BUCKET = (import.meta.env.VITE_STORAGE_BUCKET as string | undefined) || 'default'
 

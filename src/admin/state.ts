@@ -9,7 +9,16 @@ import { store, type VersionMeta } from '../lib/store'
 import { newRule } from './rules'
 
 const clone = <T,>(x: T): T => JSON.parse(JSON.stringify(x))
-export const errMsg = (e: unknown) => e instanceof Error ? e.message : String(e)
+export const errMsg = (e: unknown): string => {
+  if (e instanceof Error) return e.message
+  if (e && typeof e === 'object') {
+    const o = e as Record<string, unknown>
+    const m = [o.code, o.message ?? o.msg ?? o.errMsg].filter(Boolean).join('：')
+    if (m) return String(m)
+    try { return JSON.stringify(e).slice(0, 300) } catch { /* 循环引用等 */ }
+  }
+  return String(e)
+}
 /** 0.92 → “92 折” */
 export const pct = (r?: number) => r ? `${+(r * 100).toFixed(1)}`.replace(/(\d)0$/, '$1') + ' 折' : ''
 export const toggleIn = <T,>(arr: T[], v: T) => { const i = arr.indexOf(v); if (i >= 0) arr.splice(i, 1); else arr.push(v) }
