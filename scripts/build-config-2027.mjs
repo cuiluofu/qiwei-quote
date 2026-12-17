@@ -82,14 +82,15 @@ rules.push({type:'crossTerm',name:'寒春连报立减',grades:['g12'],terms:['wi
 // 个性化课程量折
 rules.push({type:'volume',name:'一次缴费满额',tiers:[{minHours:20,rate:0.96},{minHours:60,rate:0.92}],poolWithinStage:false})
 
-// 课程大纲：挂到课程上
+// 课程大纲单独成文件（和价格版本分开存）
 const syllabi = syllabiSrc.map(({ courses: ids, ...s }) => {
-  for (const id of ids) { const c = courses.find(x => x.id === id); if (!c) throw new Error('大纲挂的课程不存在 ' + id); c.syllabusId = s.id }
-  return s
+  for (const id of ids) if (!courses.some(x => x.id === id)) throw new Error('大纲挂的课程不存在 ' + id)
+  return { ...s, courseIds: ids, status: ids.length ? 'live' : 'draft' }
 })
+writeFileSync(new URL('../src/config/syllabi-2027.json', import.meta.url), JSON.stringify(syllabi, null, 2))
 rules.forEach((r, i) => { r.id = `r${String(i + 1).padStart(2, '0')}` })
 const golden = JSON.parse(readFileSync(new URL('../tests/golden-cases.json', import.meta.url)))
 const cases = golden.map(c => ({ id: `c${c.id}`, desc: c.desc, payDate: c.payDate, courseIds: c.courseIds, ...(c.personal ? { personal: c.personal } : {}), expected: c.expected, source: c.source }))
 writeFileSync(out, JSON.stringify({ version:'2027-寒春-v1', title:'2027 寒春价格', rounding:{mode:'floor',at:'end'},
-  grades, personalModes:modes, courses, personalPrices, rules, syllabi, cases }, null, 2))
+  grades, personalModes:modes, courses, personalPrices, rules, cases }, null, 2))
 console.log(courses.length, 'courses', rules.length, 'rules')

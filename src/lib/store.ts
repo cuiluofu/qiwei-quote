@@ -1,8 +1,9 @@
 // 配置存储。两种实现：
 // - CloudBase：全校共用，构建时设置 VITE_CLOUDBASE_ENV 即启用（部署说明见 DEPLOY.md）
 // - 本机：没配 CloudBase 时使用，数据只在这台手机/电脑的浏览器里，适合演示和试用
-import type { PricingConfig } from '../engine/types'
+import type { PricingConfig, Syllabus } from '../engine/types'
 import bundled from '../config/2027-winter-spring.json'
+import bundledSyl from '../config/syllabi-2027.json'
 import { normalizeConfig } from '../engine/normalize'
 
 export interface VersionMeta { id: string; note: string; publishedAt: string; publishedBy: string }
@@ -20,10 +21,16 @@ export interface Store {
   login(username: string, password: string): Promise<void>
   isAdmin(): Promise<boolean>
   logout(): Promise<void>
+  /** 课程大纲：和价格版本分开存，每份单独保存（老师端只用 status = live 的） */
+  loadSyllabi(): Promise<Syllabus[]>
+  saveSyllabus(s: Syllabus): Promise<void>
+  deleteSyllabus(id: string): Promise<void>
   /** 上传大纲图片，返回以后可以存进配置的引用（云存储 fileID，或本机模式下的 data URL） */
   uploadImage(blob: Blob, name: string): Promise<string>
   /** 把图片引用换成能直接显示的地址 */
   imageUrls(refs: string[]): Promise<string[]>
+  /** 调用大模型写文字（教务起草大纲文案用） */
+  aiText(messages: { role: 'system' | 'user'; content: string }[]): Promise<string>
 }
 
 /** 内置图片（public/ 下，如 syllabi/g7-chinese-winter.jpg）和 data URL 直接用；云存储的交给各自实现 */
@@ -35,6 +42,8 @@ const blobToDataUrl = (b: Blob) => new Promise<string>((ok, bad) => {
 const clone = <T>(x: T): T => JSON.parse(JSON.stringify(x))
 const now = () => new Date().toISOString()
 export const bundledConfig = () => clone(bundled) as PricingConfig
+/** 整理好的内置大纲（第一次使用时导入） */
+export const bundledSyllabi = () => clone(bundledSyl) as Syllabus[]
 
 // ---------------- 本机存储 ----------------
 class LocalStore implements Store {
@@ -63,9 +72,16 @@ class LocalStore implements Store {
   }
   async isAdmin() { return !!localStorage.getItem('qw-admin') }
   async logout() { localStorage.removeItem('qw-admin') }
+  // 本机演示：第一次打开就带上内置大纲
+  private get syl(): Syllabus[] { const x = localStorage.getItem('qw-syllabi'); return x ? JSON.parse(x) : bundledSyllabi() }
+  private set syl(v) { localStorage.setItem('qw-syllabi', JSON.stringify(v)) }
+  async loadSyllabi() { return this.syl }
+  async saveSyllabus(s: Syllabus) { const all = this.syl; const i = all.findIndex(x => x.id === s.id); if (i >= 0) all[i] = clone(s); else all.push(clone(s)); this.syl = all }
+  async deleteSyllabus(id: string) { this.syl = this.syl.filter(x => x.id !== id) }
   // 本机模式没有服务器：图片直接以 data URL 存进配置（只适合演示，图多了浏览器存不下）
   async uploadImage(blob: Blob) { return blobToDataUrl(blob) }
   async imageUrls(refs: string[]) { return refs.map(staticUrl) }
+  async aiText(): Promise<string> { throw new Error('本机演示模式不能用 AI，部署到 CloudBase 后才能用') }
 }
 
 // ---------------- CloudBase ----------------
@@ -159,6 +175,20 @@ class CloudBaseStore implements Store {
     localStorage.removeItem('qw-admin')
     await (await this.appP).auth().signOut()
   }
+  // 集合 syllabi：每份大纲一条，_id = 大纲 id。网页端只读，写走云函数
+  async loadSyllabi() {
+    const db = await this.db()
+    const out: Syllabus[] = []
+    for (let skip = 0; ; skip += 100) {
+      const r = await db.collection('syllabi').skip(skip).limit(100).get()
+      const rows = (r.data ?? []) as (Syllabus & { _id: string })[]
+      out.push(...rows.map(({ _id, ...x }) => ({ ...x, id: x.id ?? _id })))
+      if (rows.length < 100) break
+    }
+    return out
+  }
+  async saveSyllabus(s: Syllabus) { await this.fn('saveSyllabus', { syllabus: s }) }
+  async deleteSyllabus(id: string) { await this.fn('deleteSyllabus', { id }) }
   // 大纲图片放云存储的 syllabi/ 目录。控制台“云存储 → 权限设置”需设为“所有用户可读，仅创建者及管理员可写”
   async uploadImage(blob: Blob, name: string) {
     const app = await this.appP
@@ -179,7 +209,17 @@ class CloudBaseStore implements Store {
     }
     return refs.map(r => map.get(r) ?? staticUrl(r))
   }
+  // CloudBase 自带大模型（控制台“AI → 大模型”里开通，需 Token 资源包）。只有登录的教务能调，匿名不行
+  async aiText(messages: { role: 'system' | 'user'; content: string }[]) {
+    const app = await this.appP
+    const model = app.ai().createModel('cloudbase')
+    const r = await model.generateText({ model: AI_MODEL, messages })
+    if (r.error || !r.text) throw new Error('AI 调用失败：' + (r.error?.message ?? r.error ?? '没有返回内容') + `（模型 ${AI_MODEL}，请确认控制台已开通）`)
+    return r.text
+  }
 }
+/** 用哪个模型：构建时 VITE_AI_MODEL 指定，名字以控制台“AI → 大模型”里显示的为准 */
+const AI_MODEL = (import.meta.env.VITE_AI_MODEL as string | undefined) || 'deepseek-v4.1-flash'
 
 const ENV = import.meta.env.VITE_CLOUDBASE_ENV as string | undefined
 // 读出来的配置统一转成新格式（旧版本里多科价是绝对价，新版是“每节减多少元”）

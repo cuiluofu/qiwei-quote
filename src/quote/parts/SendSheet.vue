@@ -67,7 +67,7 @@ const templateSyllabi = computed(() => pickedSyllabi.value.filter(s => s.kind ==
         <label class="switch-row"><span>附带课程大纲<small>报价海报后面，每份大纲一张图；点下面的课可以单独取消</small></span><van-switch v-model="withSyllabus" size="20" /></label>
         <div v-if="withSyllabus" class="syl-picks">
           <button v-for="x in sendSyllabi.items" :key="x.s.id" class="syl-pick" :class="{ on: !sylSkip[x.s.id] }" @click="sylSkip[x.s.id] = !sylSkip[x.s.id]">
-            <span class="tick">✓</span>{{ x.courses.join('、') }}
+            <span class="tick">✓</span>{{ x.label }}
           </button>
           <span v-for="m in sendSyllabi.missing" :key="m" class="syl-pick none">{{ m }} · 暂无大纲</span>
         </div>

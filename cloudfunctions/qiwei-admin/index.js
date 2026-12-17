@@ -7,6 +7,7 @@ const db = app.database()
 
 const VERSIONS = 'pricing_versions'
 const DRAFTS = 'pricing_drafts'
+const SYLLABI = 'syllabi'
 
 // PG 模式文档库：读/写不存在的文档会抛 “Document not found”，这里统一当作“没有”
 const notFound = e => /not\s*found/i.test(String((e && (e.message || e.code)) || e))
@@ -76,6 +77,24 @@ async function handle(event) {
     })
     await db.collection(DRAFTS).doc('current').remove().catch(() => {})
     return { ok: true, id: r.id }
+  }
+  // 课程大纲：每份单独保存（和价格版本无关）
+  if (action === 'saveSyllabus') {
+    const s = event.syllabus || {}
+    if (!s.id) return { ok: false, msg: '大纲缺少编号' }
+    const data = Object.assign({}, s, { updatedAt: new Date().toISOString(), updatedUid: uid })
+    delete data._id
+    try { await db.collection(SYLLABI).doc(s.id).set(data) }
+    catch (e) {
+      if (!notFound(e)) throw e
+      await db.collection(SYLLABI).add(Object.assign({ _id: s.id }, data))
+    }
+    return { ok: true }
+  }
+  if (action === 'deleteSyllabus') {
+    if (!event.id) return { ok: false, msg: '缺少大纲编号' }
+    await db.collection(SYLLABI).doc(event.id).remove().catch(e => { if (!notFound(e)) throw e })
+    return { ok: true }
   }
   return { ok: false, msg: '未知操作：' + action }
 }

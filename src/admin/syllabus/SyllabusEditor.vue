@@ -1,38 +1,62 @@
 <script setup lang="ts">
-// 编辑一份大纲：基本信息、用于哪些课程、内容（模板/原图）、预览、删除
+// 编辑一份大纲：在副本上改，点“保存”才写入；可以上线 / 下线 / 删除。和价格草稿无关。
 import { computed, ref } from 'vue'
-import { showToast, showConfirmDialog, showLoadingToast, closeToast } from 'vant'
+import { showToast, showConfirmDialog, showLoadingToast, closeToast, showSuccessToast } from 'vant'
 import type { Syllabus, SyllabusUnit } from '../../engine/types'
-import { useDraft, errMsg } from '../state'
+import { errMsg } from '../state'
 import { parseSyllabusText } from '../../syllabus/parse'
+import { checkSyllabus } from '../../syllabus/check'
 import { store } from '../../lib/store'
 import { useImageUrls } from '../../lib/images'
 import SyllabusPreview from '../../components/SyllabusPreview.vue'
+import type { SyllabusState } from './state'
+import { buildAiMessages, parseAiDraft } from '../../syllabus/ai'
 
-const props = defineProps<{ s: Syllabus }>()
+const props = defineProps<{ st: SyllabusState; original: Syllabus; source?: string }>()
 const emit = defineEmits<{ close: [] }>()
-const d = useDraft()
-const s = computed(() => props.s)
+const clone = <T,>(x: T): T => JSON.parse(JSON.stringify(x))
+const s = ref<Syllabus>(clone(props.original))
+if (s.value.kind === 'template') { const x = s.value; x.stats ??= []; x.pains ??= []; x.gains ??= []; x.units ??= [] }
+const saved = ref(JSON.stringify(s.value))
+const isNew = computed(() => !props.st.list.value.some(x => x.id === s.value.id))
+const dirty = computed(() => isNew.value || JSON.stringify(s.value) !== saved.value)
 const show = ref(true)
-const close = () => { show.value = false; emit('close') }
+async function close() {
+  if (dirty.value) await showConfirmDialog({ title: '还没保存，确定离开？', message: '这次的修改会丢掉。', confirmButtonText: '不保存，离开' })
+  show.value = false; emit('close')
+}
 const showPrev = ref(false)
 const LEVELS = [{ v: undefined, n: '不标' }, { v: 1, n: '基础' }, { v: 2, n: '提高' }, { v: 3, n: '拔高' }] as const
 
-// ---------- 用于哪些课程（同学科的课） ----------
-const candidates = computed(() => d.value.courses.filter(c => c.subject === s.value.subject || c.syllabusId === s.value.id)
+// ---------- 保存 / 上线 ----------
+const issues = computed(() => checkSyllabus(s.value))
+const errors = computed(() => issues.value.filter(i => i.level === 'error'))
+const saving = ref(false)
+async function save(status?: Syllabus['status']) {
+  const next = { ...s.value, status: status ?? s.value.status }
+  if (next.status === 'live' && errors.value.length) return showToast('还有红色问题，不能上线：' + errors.value[0].msg)
+  saving.value = true
+  try {
+    await props.st.save(next)
+    s.value = clone(next); saved.value = JSON.stringify(s.value)
+    showSuccessToast(next.status === 'live' ? '已上线，老师重新打开报价页就能发' : '已保存为草稿')
+  } catch (e) { showToast('保存失败：' + errMsg(e)) } finally { saving.value = false }
+}
+
+// ---------- 用于哪些课程（同学科的课，本年级在前） ----------
+const candidates = computed(() => props.st.courses()
+  .filter(c => c.subject === s.value.subject || s.value.courseIds.includes(c.id))
   .sort((a, b) => Number(b.grade === s.value.grade) - Number(a.grade === s.value.grade)))
 function toggleCourse(id: string) {
-  const c = d.value.courses.find(x => x.id === id)!
-  if (c.syllabusId === s.value.id) delete c.syllabusId
-  else c.syllabusId = s.value.id
+  const xs = s.value.courseIds
+  s.value.courseIds = xs.includes(id) ? xs.filter(x => x !== id) : [...xs, id]
 }
-const otherName = (id?: string) => id && id !== s.value.id ? (d.value.syllabi ?? []).find(x => x.id === id)?.name : ''
-const subjects = computed(() => [...new Set(d.value.courses.map(c => c.subject))])
+/** 这门课还挂着哪些别的上线大纲（一门课可以有多份，老师发送时可以挑） */
+const others = (id: string) => props.st.list.value.filter(x => x.id !== s.value.id && x.status === 'live' && x.courseIds.includes(id)).map(x => x.name).join('、')
+const subjects = computed(() => [...new Set(props.st.courses().map(c => c.subject))])
 
 // ---------- 模板内容的列表编辑 ----------
 const move = <T,>(arr: T[], i: number, k: number) => { const j = i + k; if (j < 0 || j >= arr.length) return; [arr[i], arr[j]] = [arr[j], arr[i]] }
-const ensure = () => { const x = s.value; x.stats ??= []; x.pains ??= []; x.gains ??= []; x.units ??= [] }
-ensure()
 const pointsText = (u: SyllabusUnit) => u.points.join('\n')
 const setPoints = (u: SyllabusUnit, v: string) => { u.points = v.split('\n').map(x => x.trim()).filter(Boolean) }
 const pasteText = ref('')
@@ -42,6 +66,21 @@ async function splitPaste() {
   if (s.value.units?.length) await showConfirmDialog({ title: `用拆出的 ${r.units.length} 行替换现在的课程安排？` })
   s.value.units = r.units; pasteText.value = ''
   showToast(`已拆出 ${r.units.length} 行，请逐行核对`)
+}
+
+// ---------- AI 起草 ----------
+const aiBusy = ref(false)
+async function aiWrite() {
+  const x = s.value
+  if (!x.units?.length && !props.source && !pasteText.value.trim()) return showToast('先填课程安排，或在下面“粘贴拆分”里粘贴大纲原文，AI 才知道写什么')
+  if (x.pains?.length || x.gains?.length || x.headline) await showConfirmDialog({ title: '用 AI 重写？', message: '会替换现在的“这期学什么、数字亮点、痛点、学完能做到”。课程安排不动。' })
+  aiBusy.value = true
+  try {
+    const d = parseAiDraft(await store.aiText(buildAiMessages(x, props.st.gradeName(x.grade), props.source || pasteText.value)))
+    Object.assign(x, { headline: d.headline, stats: d.stats, whyTitle: d.whyTitle || x.whyTitle, pains: d.pains, gains: d.gains, unconfirmed: true })
+    if (!x.units?.length && d.units) x.units = d.units
+    showToast('AI 已起草，请逐条核对后再上线')
+  } catch (e) { showToast(errMsg(e)) } finally { aiBusy.value = false }
 }
 
 // ---------- 原图 ----------
@@ -66,18 +105,23 @@ async function addImages(e: Event) {
 }
 
 async function remove() {
-  const used = d.value.courses.filter(c => c.syllabusId === s.value.id)
-  await showConfirmDialog({ title: `删除「${s.value.name}」？`, message: used.length ? `${used.length} 门课正在用它，删除后这些课就没有大纲了。` : '' })
-  used.forEach(c => delete c.syllabusId)
-  d.value.syllabi = (d.value.syllabi ?? []).filter(x => x.id !== s.value.id)
-  close()
+  await showConfirmDialog({ title: `删除「${s.value.name}」？`, message: s.value.status === 'live' ? '它已经上线，删除后老师端就不再发它。' : '' })
+  if (!isNew.value) await props.st.remove(s.value.id)
+  show.value = false; emit('close')
 }
 </script>
 
 <template>
-  <van-popup :show="show" position="right" :style="{ width: '100%', height: '100%' }" teleport="body" @update:show="v => { if (!v) close() }">
+  <van-popup :show="show" position="right" :style="{ width: '100%', height: '100%' }" teleport="body" @update:show="v => { if (!v) close() }" :close-on-popstate="false">
     <div class="adm syl-ed">
       <van-nav-bar :title="s.name" left-text="返回" left-arrow right-text="预览" @click-left="close" @click-right="showPrev = true" />
+      <div class="syl-status">
+        <span :class="['syl-st', s.status]">{{ s.status === 'live' ? '已上线' : '草稿' }}</span>
+        <span class="muted">{{ dirty ? '有修改未保存' : s.updatedAt ? `已保存 ${s.updatedAt.slice(5, 16).replace('T', ' ')}` : '' }}</span>
+      </div>
+      <div v-if="issues.length" class="card pad-s">
+        <div v-for="(i, k) in issues" :key="k" :class="i.level === 'error' ? 'iss-err' : 'iss-warn'">{{ i.level === 'error' ? '✗' : '!' }} {{ i.msg }}</div>
+      </div>
 
       <div class="sec">基本信息</div>
       <div class="card">
@@ -86,15 +130,15 @@ async function remove() {
           <span v-for="sj in subjects" :key="sj" class="chip sm" :class="{ on: s.subject === sj }" @click="s.subject = sj">{{ sj }}</span>
         </div></template></van-field>
         <van-field label="年级"><template #input><div>
-          <span v-for="g in d.grades" :key="g.id" class="chip sm" :class="{ on: s.grade === g.id }" @click="s.grade = g.id">{{ g.name }}</span>
+          <span v-for="g in st.grades()" :key="g.id" class="chip sm" :class="{ on: s.grade === g.id }" @click="s.grade = g.id">{{ g.name }}</span>
         </div></template></van-field>
         <div class="pad-s muted">学科决定配色和图形，年级决定强调色。</div>
       </div>
 
       <div class="sec">用于哪些课程 · 点选</div>
       <div class="card chips">
-        <span v-for="c in candidates" :key="c.id" class="chip sm" :class="{ on: c.syllabusId === s.id }" @click="toggleCourse(c.id)">
-          {{ c.name }}<template v-if="otherName(c.syllabusId)">（现用：{{ otherName(c.syllabusId) }}）</template>
+        <span v-for="c in candidates" :key="c.id" class="chip sm" :class="{ on: s.courseIds.includes(c.id) }" @click="toggleCourse(c.id)">
+          {{ c.name }}<template v-if="others(c.id)">（另有：{{ others(c.id) }}）</template>
         </span>
         <div v-if="!candidates.length" class="muted">没有“{{ s.subject }}”的课程</div>
       </div>
@@ -115,6 +159,10 @@ async function remove() {
       </template>
 
       <template v-else>
+        <div class="card pad-s ai-box">
+          <van-button block type="primary" icon="bulb-o" :loading="aiBusy" loading-text="AI 正在写，约半分钟…" @click="aiWrite">AI 帮我写（这期学什么、痛点、学完能做到）</van-button>
+          <div class="muted">按课程安排和大纲原文起草，不编造分数和数字。写完会标“文案待确认”，一定要让任课老师核对。</div>
+        </div>
         <div class="sec">头部</div>
         <div class="card">
           <van-field v-model="s.title" label="大标题" placeholder="初三数学" />
@@ -174,8 +222,18 @@ async function remove() {
       </template>
 
       <div class="pad">
-        <van-button block type="primary" @click="showPrev = true">预览</van-button>
+        <van-button block plain @click="showPrev = true">预览</van-button>
         <van-button block plain type="danger" class="mt" @click="remove">删除这份大纲</van-button>
+      </div>
+      <div class="syl-bar">
+        <template v-if="s.status === 'live'">
+          <van-button plain :loading="saving" @click="save('draft')">下线</van-button>
+          <van-button type="primary" :loading="saving" :disabled="!dirty" @click="save('live')">保存（老师端立即更新）</van-button>
+        </template>
+        <template v-else>
+          <van-button plain :loading="saving" :disabled="!dirty" @click="save('draft')">存草稿</van-button>
+          <van-button type="primary" :loading="saving" @click="save('live')">保存并上线</van-button>
+        </template>
       </div>
     </div>
   </van-popup>

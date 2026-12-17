@@ -5,8 +5,7 @@ import { showToast, showSuccessToast, showConfirmDialog, showDialog } from 'vant
 import type { PricingConfig, Rule } from '../engine/types'
 import { validate, runCase, ruleTitle } from '../engine/validate'
 import { diffConfig } from '../engine/diff'
-import { store, bundledConfig, type VersionMeta } from '../lib/store'
-import { mergeBundledSyllabi } from '../syllabus/bundled'
+import { store, type VersionMeta } from '../lib/store'
 import { newRule } from './rules'
 
 const clone = <T,>(x: T): T => JSON.parse(JSON.stringify(x))
@@ -46,12 +45,7 @@ export function createAdminState() {
     } catch (e) { showToast('读取失败：' + errMsg(e)) }
     loading.value = false
   }
-  function startDraft() {
-    const cfg = clone(pub.value!.config)
-    // 线上旧版本还没有“课程大纲”：开草稿时自动带上整理好的内置大纲，发布后老师端就有了
-    if (!cfg.syllabi) mergeBundledSyllabi(cfg, bundledConfig())
-    draft.value = cfg; baseId.value = pub.value!.id; save()
-  }
+  function startDraft() { draft.value = clone(pub.value!.config); baseId.value = pub.value!.id; save() }
   let timer: ReturnType<typeof setTimeout> | undefined
   watch(draft, () => {
     if (!draft.value) return

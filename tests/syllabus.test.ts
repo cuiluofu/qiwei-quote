@@ -6,10 +6,12 @@ import { parseSyllabusText, cnNum } from '../src/syllabus/parse'
 import { headerMotif, iconMotif, MOTIFS } from '../src/syllabus/motifs'
 import { themeOf } from '../src/syllabus/theme'
 import { layoutLines } from '../src/syllabus/pdf'
-import { validate } from '../src/engine/validate'
-import { diffConfig } from '../src/engine/diff'
+import { checkSyllabus } from '../src/syllabus/check'
+import sylRaw from '../src/config/syllabi-2027.json'
+import type { Syllabus } from '../src/engine/types'
 
 const cfg = () => JSON.parse(JSON.stringify(raw)) as PricingConfig
+const syl = () => JSON.parse(JSON.stringify(sylRaw)) as Syllabus[]
 
 describe('文字拆成课程安排', () => {
   it('中文数字', () => {
@@ -39,8 +41,7 @@ describe('文字拆成课程安排', () => {
 
 describe('配色和图形', () => {
   it('按内容挑头部图形', () => {
-    const c = cfg()
-    const s = (id: string) => c.syllabi!.find(x => x.id === id)!
+    const s = (id: string) => syl().find(x => x.id === id)!
     expect(headerMotif(s('s-g9-math-w'))?.id).toBe('circle')
     expect(headerMotif(s('s-g8-phy-w'))?.subject).toBe('物理')
     expect(headerMotif(s('s-chem-intro-w'))?.subject).toBe('化学')
@@ -56,48 +57,44 @@ describe('配色和图形', () => {
   })
 })
 
-describe('后台检查', () => {
-  it('内置大纲没有错误，每门挂了大纲的课都能找到', () => {
+describe('大纲检查（上线前）', () => {
+  it('内置大纲都能上线，挂的课程都存在', () => {
     const c = cfg()
-    expect(validate(c).filter(i => i.level === 'error')).toEqual([])
-    for (const x of c.courses) if (x.syllabusId) expect(c.syllabi!.some(s => s.id === x.syllabusId)).toBe(true)
-    expect(c.courses.filter(x => x.syllabusId).length).toBeGreaterThanOrEqual(15)
+    for (const x of syl()) {
+      expect(checkSyllabus(x).filter(i => i.level === 'error')).toEqual([])
+      for (const id of x.courseIds) expect(c.courses.some(k => k.id === id)).toBe(true)
+    }
+    expect(syl().filter(x => x.status === 'live').flatMap(x => x.courseIds).length).toBeGreaterThanOrEqual(15)
   })
-  it('待确认的文案汇总成一条提醒', () => {
-    expect(validate(cfg()).filter(i => i.where === '课程大纲').length).toBe(1)
+  it('原图没传图、模板没写课程安排：不能上线；没选课程只提醒', () => {
+    const img = syl().find(x => x.kind === 'image')!; img.images = []; img.courseIds = []
+    expect(checkSyllabus(img).map(i => i.level + i.msg)).toEqual(['error还没上传图片', 'warn还没选用于哪些课程，老师端不会发它'])
+    const t = syl().find(x => x.kind === 'template')!; t.units = []
+    expect(checkSyllabus(t).some(i => i.level === 'error' && i.msg === '课程安排是空的')).toBe(true)
   })
-  it('删了大纲但课程还在用、原图没传图、模板没写课程安排：报错', () => {
-    const c = cfg()
-    c.syllabi = c.syllabi!.filter(s => s.id !== 's-g9-math-w')
-    c.syllabi.find(s => s.kind === 'image')!.images = []
-    c.syllabi.find(s => s.kind === 'template')!.units = []
-    const errs = validate(c).filter(i => i.level === 'error').map(i => i.msg)
-    expect(errs).toContain('用的大纲已经删除了')
-    expect(errs).toContain('还没上传图片')
-    expect(errs).toContain('课程安排是空的')
-  })
-  it('变更对比：课程换了大纲、改了大纲、新增大纲', () => {
-    const a = cfg(), b = cfg()
-    b.courses.find(x => x.id === 'g9-winter-英语')!.syllabusId = 's-g8-eng-w'
-    b.syllabi!.find(s => s.id === 's-g9-math-w')!.title = '初三数学（新）'
-    b.syllabi!.push({ id: 'new', kind: 'image', name: '测试', subject: '数学', images: ['x.jpg'] })
-    const d = diffConfig(a, b)
-    expect(d).toContain('「初三寒假英语」课程大纲：（空） → 初二英语寒假')
-    expect(d).toContain('修改大纲「初三数学寒假」')
-    expect(d).toContain('新增大纲「测试」')
+  it('价格配置里不再有大纲（大纲单独存，不进价格版本）', () => {
+    expect('syllabi' in cfg()).toBe(false)
+    expect(cfg().courses.some(c => 'syllabusId' in c)).toBe(false)
   })
 })
 
-describe('并入内置大纲', async () => {
-  const { mergeBundledSyllabi } = await import('../src/syllabus/bundled')
-  it('线上旧版本没有大纲：全部并入并挂到对应课程；已有的不重复', () => {
-    const old = cfg(); delete old.syllabi; old.courses.forEach(c => delete c.syllabusId)
-    old.courses.find(c => c.id === 'g9-winter-数学')!.syllabusId = 'mine'
-    old.syllabi = [{ id: 'mine', kind: 'image', name: '自己传的', subject: '数学', images: ['a.jpg'] }]
-    const n = mergeBundledSyllabi(old, cfg())
-    expect(n).toBe(cfg().syllabi!.length)
-    expect(old.courses.find(c => c.id === 'g9-winter-数学')!.syllabusId).toBe('mine') // 不覆盖教务自己挂的
-    expect(old.courses.find(c => c.id === 'g8-winter-数学')!.syllabusId).toBe('s-g8-math-w')
-    expect(mergeBundledSyllabi(old, cfg())).toBe(0)
+describe('AI 起草', async () => {
+  const { buildAiMessages, parseAiDraft } = await import('../src/syllabus/ai')
+  it('提示词带上课程安排和不编造的要求；课程安排为空时才要 units', () => {
+    const s = syl().find(x => x.id === 's-g9-math-w')!
+    const m = buildAiMessages(s, '初三')
+    expect(m[0].content).toContain('不编造')
+    expect(m[1].content).toContain('第 1–3 节（专题一） 圆')
+    expect(m[1].content).not.toContain('"units"')
+    expect(buildAiMessages({ ...s, units: [] }, '初三', '第一节 圆')[1].content).toContain('"units"')
+  })
+  it('解析：容忍代码块包裹、截断超长、丢掉多余字段', () => {
+    const d = parseAiDraft('好的：\n```json\n{"headline":"先学圆\\\\n再复习","stats":[{"value":"15","label":"节课"}],"whyTitle":"为什么","pains":[{"title":"痛点","text":"说明，","stress":"后果。","hack":1}],"gains":[{"title":"圆","text":"会算"}],"price":999}\n```')
+    expect(d.headline).toBe('先学圆\n再复习')
+    expect(d.pains).toEqual([{ title: '痛点', text: '说明，', stress: '后果。' }])
+    expect(d).not.toHaveProperty('price')
+  })
+  it('格式不对时给出能看懂的错误', () => {
+    expect(() => parseAiDraft('抱歉我做不到')).toThrow('AI 没有按格式返回')
   })
 })

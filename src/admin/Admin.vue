@@ -11,7 +11,8 @@ import CrossTermTab from './tabs/CrossTermTab.vue'
 import SpecialTab from './tabs/SpecialTab.vue'
 import PersonalTab from './tabs/PersonalTab.vue'
 import GeneralTab from './tabs/GeneralTab.vue'
-import SyllabusTab from './tabs/SyllabusTab.vue'
+import SyllabusPage from './syllabus/SyllabusPage.vue'
+import { createSyllabusState } from './syllabus/state'
 import CheckSheet from './CheckSheet.vue'
 import HistorySheet from './HistorySheet.vue'
 import './admin.css'
@@ -24,16 +25,19 @@ const form = ref({ username: '', password: '' })
 const tab = ref(0)
 const showCheck = ref(false)
 const showHistory = ref(false)
+const showSyllabi = ref(false)
+// 课程大纲和价格版本分开：课程、年级取当前老师端在用的版本
+const syl = createSyllabusState(() => (pub.value?.config.courses ?? []), () => (pub.value?.config.grades ?? []))
 const TABS = [
   { title: '课程原价', comp: CoursesTab }, { title: '多科价', comp: MultiSubjectTab }, { title: '早报', comp: EarlyBirdTab },
-  { title: '同科连报', comp: CrossTermTab }, { title: '特价打包', comp: SpecialTab }, { title: '一对一', comp: PersonalTab }, { title: '课程大纲', comp: SyllabusTab },
+  { title: '同科连报', comp: CrossTermTab }, { title: '特价打包', comp: SpecialTab }, { title: '一对一', comp: PersonalTab },
   { title: '通用和算例', comp: GeneralTab },
 ]
 const themeVars = { primaryColor: '#151826', switchOnBackground: '#151826', tabsBottomBarColor: '#c9993f', tabActiveTextColor: '#151826', buttonPrimaryBackground: '#151826', buttonPrimaryBorderColor: '#151826', cellGroupInsetRadius: '16px' }
 </script>
 
 <template>
-  <van-config-provider :theme-vars="themeVars">
+  <van-config-provider :theme-vars="themeVars" theme-vars-scope="global">
   <div class="adm">
     <header class="adm-top">
       <div><div class="adm-school">青岛启维文化培训学校</div><div class="adm-title">教务后台</div><div class="adm-sub">价格与活动管理</div></div>
@@ -60,7 +64,6 @@ const themeVars = { primaryColor: '#151826', switchOnBackground: '#151826', tabs
         <van-button type="primary" block @click="s.startDraft">修改价格或活动</van-button>
         <p class="muted">会复制一份当前版本作为草稿。草稿改好、检查通过、点了发布，老师端才会变。</p>
       </div>
-
       <template v-else>
         <div class="bar-top">
           <span class="muted">{{ saveState }}</span>
@@ -73,10 +76,14 @@ const themeVars = { primaryColor: '#151826', switchOnBackground: '#151826', tabs
           <van-tab v-for="t in TABS" :key="t.title" :title="t.title"><component :is="t.comp" /></van-tab>
         </van-tabs>
       </template>
+      <van-cell-group inset title="课程大纲（和价格分开，随时可以加）">
+        <van-cell title="课程大纲" label="上传、编辑、上线每门课的大纲" is-link @click="showSyllabi = true" />
+      </van-cell-group>
     </template>
 
     <CheckSheet v-if="draft" v-model:show="showCheck" />
     <HistorySheet v-model:show="showHistory" />
+    <SyllabusPage v-if="showSyllabi" v-model:show="showSyllabi" :st="syl" />
   </div>
   </van-config-provider>
 </template>

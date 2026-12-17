@@ -28,7 +28,10 @@ export function createQuoteState() {
       cfg.value = p.config
       cfgNote.value = p.meta ? `价格版本：${p.meta.publishedAt.slice(0, 10)} ${p.meta.note}` : '价格版本：内置初始价格'
     } catch { cfgNote.value = '没连上服务器，正在用内置价格，金额可能不是最新的' }
+    // 大纲单独加载，失败不影响报价
+    try { syllabi.value = (await store.loadSyllabi()).filter(x => x.status === 'live') } catch { syllabi.value = [] }
   }
+  const syllabi = shallowRef<Syllabus[]>([])
 
   // ---------- 老师信息、学员信息 ----------
   const me = reactive({ teacher: useLocalRef('qw-teacher', ''), phone: useLocalRef('qw-phone', '') }) // 存本机，印在海报上
@@ -134,22 +137,21 @@ export function createQuoteState() {
 
   // ---------- 课程大纲 ----------
   const withSyllabus = useLocalFlag('qw-send-syllabus', true)
-  const syllabusOf = (courseId: string) => {
-    const id = cfg.value.courses.find(c => c.id === courseId)?.syllabusId
-    return id ? cfg.value.syllabi?.find(x => x.id === id) : undefined
-  }
+  /** 这门课已上线的大纲（可以有多份） */
+  const syllabiOf = (courseId: string) => syllabi.value.filter(x => x.courseIds.includes(courseId))
   /** 要发的方案里涉及的每份大纲（同一份只列一次，带上用它的课程名），以及没有大纲的课 */
   const sylSkip = reactive<Record<string, boolean>>({}) // 老师取消勾选的大纲
   const sendSyllabi = computed(() => {
     const ids = [...new Set(toSend.value.flatMap(p => p.input.courseIds))]
     const courses = cfg.value.courses.filter(c => ids.includes(c.id))
-    const items: { s: Syllabus; courses: string[] }[] = []
-    for (const c of courses) {
-      const sy = syllabusOf(c.id); if (!sy) continue
-      const it = items.find(x => x.s.id === sy.id)
-      if (it) it.courses.push(shortName(c.name)); else items.push({ s: sy, courses: [shortName(c.name)] })
+    const items: { s: Syllabus; label: string }[] = []
+    for (const s of syllabi.value) {
+      const used = courses.filter(c => s.courseIds.includes(c.id))
+      if (!used.length) continue
+      const many = used.some(c => syllabiOf(c.id).length > 1) // 一门课有几份大纲时，带上大纲名区分
+      items.push({ s, label: used.map(c => shortName(c.name)).join('、') + (many ? `（${s.name}）` : '') })
     }
-    return { items, missing: courses.filter(c => !syllabusOf(c.id)).map(c => shortName(c.name)) }
+    return { items, missing: courses.filter(c => !syllabiOf(c.id).length).map(c => shortName(c.name)) }
   })
   /** 真正要发的大纲：总开关打开、且没被取消勾选的 */
   const pickedSyllabi = computed(() => withSyllabus.value ? sendSyllabi.value.items.filter(x => !sylSkip[x.s.id]).map(x => x.s) : [])
@@ -160,7 +162,7 @@ export function createQuoteState() {
     input, q, empty, suggestions, ebDeadline, ebLeft, adopt,
     plans, addPlan, setRecommended, removePlan, toSend,
     withNote, withDetail, note, noteEdited, noteOptions, refreshNote, resetNote, addNote, sendNote,
-    withSyllabus, syllabusOf, sendSyllabi, sylSkip, pickedSyllabi,
+    withSyllabus, syllabi, syllabiOf, sendSyllabi, sylSkip, pickedSyllabi,
   }
 }
 

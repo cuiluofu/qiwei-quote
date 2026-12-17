@@ -20,8 +20,6 @@ export interface ClassCourse {
   priceLock?: boolean
   /** 也对这些年级开放（合班课，如初一初二合班化学挂在初一，这里填 ['g8']）。学生报课时按学生本人年级算优惠 */
   alsoFor?: string[]
-  /** 课程大纲（PricingConfig.syllabi 里的 id）。不填 = 这门课没有大纲，发给家长时跳过 */
-  syllabusId?: string
   note?: string
 }
 
@@ -34,10 +32,17 @@ export interface SyllabusUnit {
   level?: 1 | 2 | 3    // 难度：基础 / 提高 / 拔高
   points: string[]
 }
-/** 一份大纲。template = 按统一模板生成图片；image = 学校做好的图，原样发 */
+/** 一份大纲。template = 按统一模板生成图片；image = 学校做好的图，原样发。
+ *  大纲和价格版本分开存：每份单独保存、单独上线，不进价格配置。 */
 export interface Syllabus {
   id: string
   kind: 'template' | 'image'
+  /** 用于哪些课程（课程 id）。一门课可以有多份大纲 */
+  courseIds: string[]
+  /** draft = 还在整理，老师端看不到；live = 已上线 */
+  status: 'draft' | 'live'
+  updatedAt?: string
+  updatedBy?: string
   name: string          // 后台里看的名字，如“初三数学寒假”
   subject: string       // 决定配色和图形
   grade?: string        // 决定强调色
@@ -145,8 +150,6 @@ export interface PricingConfig {
   courses: ClassCourse[]
   personalPrices: PersonalPrice[]
   rules: Rule[]
-  /** 课程大纲，课程通过 syllabusId 引用 */
-  syllabi?: Syllabus[]
   /** 教务确认过的基准算例：发布前必须全部算对 */
   cases?: GoldenCase[]
 }
