@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // 编辑一份大纲：在副本上改，点“保存”才写入；可以上线 / 下线 / 删除。和价格草稿无关。
 import { computed, ref } from 'vue'
-import { showToast, showConfirmDialog, showLoadingToast, closeToast, showSuccessToast } from 'vant'
+import { showToast, showConfirmDialog, showLoadingToast, closeToast, showSuccessToast, showDialog } from 'vant'
 import type { Syllabus, SyllabusUnit } from '../../engine/types'
 import { errMsg } from '../state'
 import { parseSyllabusText } from '../../syllabus/parse'
@@ -44,9 +44,14 @@ async function save(status?: Syllabus['status']) {
 }
 
 // ---------- 用于哪些课程（同学科的课，本年级在前） ----------
-const candidates = computed(() => props.st.courses()
+// 默认只列本年级（含对本年级开放的合班课）和已选的；点“显示其他年级”再列同学科其他年级
+const showAllGrades = ref(false)
+const sameGrade = (c: { grade: string; alsoFor?: string[] }) => !s.value.grade || c.grade === s.value.grade || !!c.alsoFor?.includes(s.value.grade)
+const sameSubject = computed(() => props.st.courses()
   .filter(c => c.subject === s.value.subject || s.value.courseIds.includes(c.id))
-  .sort((a, b) => Number(b.grade === s.value.grade) - Number(a.grade === s.value.grade)))
+  .sort((a, b) => Number(sameGrade(b)) - Number(sameGrade(a))))
+const candidates = computed(() => showAllGrades.value ? sameSubject.value : sameSubject.value.filter(c => sameGrade(c) || s.value.courseIds.includes(c.id)))
+const hiddenCount = computed(() => sameSubject.value.length - candidates.value.length)
 function toggleCourse(id: string) {
   const xs = s.value.courseIds
   s.value.courseIds = xs.includes(id) ? xs.filter(x => x !== id) : [...xs, id]
@@ -70,17 +75,18 @@ async function splitPaste() {
 
 // ---------- AI 起草 ----------
 const aiBusy = ref(false)
+const withTimeout = <T,>(p: Promise<T>, ms: number) => Promise.race([p, new Promise<never>((_, bad) => setTimeout(() => bad(new Error('AI 两分钟没有回应，请稍后再试')), ms))])
 async function aiWrite() {
   const x = s.value
   if (!x.units?.length && !props.source && !pasteText.value.trim()) return showToast('先填课程安排，或在下面“粘贴拆分”里粘贴大纲原文，AI 才知道写什么')
   if (x.pains?.length || x.gains?.length || x.headline) await showConfirmDialog({ title: '用 AI 重写？', message: '会替换现在的“这期学什么、数字亮点、痛点、学完能做到”。课程安排不动。' })
   aiBusy.value = true
   try {
-    const d = parseAiDraft(await store.aiText(buildAiMessages(x, props.st.gradeName(x.grade), props.source || pasteText.value)))
+    const d = parseAiDraft(await withTimeout(store.aiText(buildAiMessages(x, props.st.gradeName(x.grade), props.source || pasteText.value)), 120_000))
     Object.assign(x, { headline: d.headline, stats: d.stats, whyTitle: d.whyTitle || x.whyTitle, pains: d.pains, gains: d.gains, unconfirmed: true })
     if (!x.units?.length && d.units) x.units = d.units
     showToast('AI 已起草，请逐条核对后再上线')
-  } catch (e) { showToast(errMsg(e)) } finally { aiBusy.value = false }
+  } catch (e) { showDialog({ title: 'AI 没写成', message: errMsg(e) }) } finally { aiBusy.value = false }
 }
 
 // ---------- 原图 ----------
@@ -140,7 +146,8 @@ async function remove() {
         <span v-for="c in candidates" :key="c.id" class="chip sm" :class="{ on: s.courseIds.includes(c.id) }" @click="toggleCourse(c.id)">
           {{ c.name }}<template v-if="others(c.id)">（另有：{{ others(c.id) }}）</template>
         </span>
-        <div v-if="!candidates.length" class="muted">没有“{{ s.subject }}”的课程</div>
+        <span v-if="hiddenCount" class="chip sm" @click="showAllGrades = true">显示其他年级（{{ hiddenCount }}）</span>
+        <div v-if="!sameSubject.length" class="muted">价格里还没有“{{ s.subject }}”的课程。新开的班先在“修改价格或活动”里加课并发布，这里就会出现。</div>
       </div>
 
       <template v-if="s.kind === 'image'">
@@ -160,7 +167,7 @@ async function remove() {
 
       <template v-else>
         <div class="card pad-s ai-box">
-          <van-button block type="primary" icon="bulb-o" :loading="aiBusy" loading-text="AI 正在写，约半分钟…" @click="aiWrite">AI 帮我写（这期学什么、痛点、学完能做到）</van-button>
+          <van-button block type="primary" icon="bulb-o" :loading="aiBusy" loading-text="AI 正在写，约半分钟到一分钟…" @click="aiWrite">AI 帮我写（这期学什么、痛点、学完能做到）</van-button>
           <div class="muted">按课程安排和大纲原文起草，不编造分数和数字。写完会标“文案待确认”，一定要让任课老师核对。</div>
         </div>
         <div class="sec">头部</div>
