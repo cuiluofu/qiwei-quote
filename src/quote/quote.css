@@ -148,3 +148,13 @@
 .qa .syl-pick.on { border-color: var(--ink); color: var(--ink); }
 .qa .syl-pick.on .tick { background: var(--gold); border-color: var(--gold); color: #fff; }
 .qa .syl-pick.none { padding-left: 10px; border-style: dashed; color: #b0b4be; }
+
+/* 生成结果：缩略图 */
+.res-pop { width: 92%; max-width: 560px; max-height: 92%; }
+.res-body { padding: 44px 14px 16px; }
+.res-tip { color: #6b7280; font-size: 13px; line-height: 1.5; text-align: center; margin-bottom: 12px; }
+.res-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: start; }
+.res-grid.one { grid-template-columns: minmax(0, 260px); justify-content: center; }
+.res-item { margin: 0; cursor: zoom-in; }
+.res-item img { display: block; width: 100%; max-height: 300px; object-fit: cover; object-position: top; border-radius: 8px; box-shadow: 0 1px 6px rgba(0,0,0,.12); }
+.res-item figcaption { font-size: 12px; color: #6b7280; text-align: center; margin-top: 4px; }

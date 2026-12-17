@@ -1,13 +1,16 @@
 <script setup lang="ts">
 // 发给家长：学员称呼、寄语（可选）、计算明细（可选）、课程大纲（可选）→ 生成海报图片（+ 大纲图），或复制文字版
 import { computed, nextTick, ref } from 'vue'
-import { showToast } from 'vant'
+import { showToast, showImagePreview } from 'vant'
 import { useQuote, SCHOOL } from '../state'
 import { quoteText } from '../../lib/present'
 import Poster from '../../components/Poster.vue'
 import SyllabusCard from '../../components/SyllabusCard.vue'
 import { resolveImages } from '../../lib/images'
 import { renderPoster, copyText } from '../output'
+
+/** 全屏看图：双指缩放、左右滑动切换 */
+const preview = (i: number) => showImagePreview({ images: imgs.value, startPosition: i, closeable: true, showIndex: true })
 const show = defineModel<boolean>('show', { required: true })
 const { cfg, stu, me, plans, toSend, gradeName, today, withNote, withDetail, note, noteEdited, noteOptions, resetNote, addNote, sendNote, withSyllabus, sendSyllabi, sylSkip, pickedSyllabi } = useQuote()
 
@@ -84,11 +87,16 @@ const templateSyllabi = computed(() => pickedSyllabi.value.filter(s => s.kind ==
   </van-popup>
 
   <van-popup v-model:show="busy" :close-on-click-overlay="false" class="busy">{{ busyText }}</van-popup>
-  <van-popup :show="!!imgs.length" closeable round style="width: 92%; max-height: 92%" @update:show="v => { if (!v) imgs = [] }">
-    <div style="padding: 40px 12px 14px; text-align: center">
-      <div v-if="imgs.length > 1" class="muted" style="margin-bottom: 8px">共 {{ imgs.length }} 张：报价海报 + {{ imgs.length - 1 }} 张大纲，逐张长按保存或发送</div>
-      <img v-for="(u, i) in imgs" :key="i" :src="u" style="width: 100%; border-radius: 8px; margin-bottom: 10px" />
-      <div class="muted">长按图片保存，或直接发给家长</div>
+  <!-- 结果：缩略图一屏看全；点开全屏可双指缩放、左右滑动，长按保存或发送 -->
+  <van-popup :show="!!imgs.length" closeable round class="res-pop" @update:show="v => { if (!v) imgs = [] }">
+    <div class="res-body">
+      <div class="res-tip">共 {{ imgs.length }} 张<template v-if="imgs.length > 1">：报价 + {{ imgs.length - 1 }} 张大纲</template>。点图片放大查看，长按保存或发给家长</div>
+      <div :class="['res-grid', { one: imgs.length === 1 }]">
+        <figure v-for="(u, i) in imgs" :key="i" class="res-item" @click="preview(i)">
+          <img :src="u" />
+          <figcaption>{{ i === 0 ? '报价' : `大纲 ${i}` }}</figcaption>
+        </figure>
+      </div>
     </div>
   </van-popup>
   <!-- 海报放到页面外面渲染，不受报价页样式影响 -->
