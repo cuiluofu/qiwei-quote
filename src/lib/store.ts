@@ -193,7 +193,7 @@ class CloudBaseStore implements Store {
   async uploadImage(blob: Blob, name: string) {
     const app = await this.appP
     const safe = name.replace(/[^0-9A-Za-z._-]/g, '') || 'img.jpg'
-    const r = await app.uploadFile({ cloudPath: `syllabi/${Date.now().toString(36)}-${safe}`, filePath: blob })
+    const r = await app.uploadFile({ cloudPath: `${BUCKET}/syllabi/${Date.now().toString(36)}-${safe}`, filePath: blob })
     const id = (r as { fileID?: string }).fileID
     if (!id) throw new Error('图片上传失败')
     return id
@@ -218,6 +218,9 @@ class CloudBaseStore implements Store {
     return r.text
   }
 }
+/** 云存储桶名（PG 模式云存储要求路径以桶名开头），构建时 VITE_STORAGE_BUCKET 可改 */
+const BUCKET = (import.meta.env.VITE_STORAGE_BUCKET as string | undefined) || 'default'
+
 /** 用哪个模型：构建时 VITE_AI_MODEL 指定，名字以控制台“AI → 大模型”里显示的为准 */
 const AI_MODEL = (import.meta.env.VITE_AI_MODEL as string | undefined) || 'deepseek-v4.1-flash'
 
