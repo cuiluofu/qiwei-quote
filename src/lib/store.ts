@@ -30,7 +30,8 @@ export interface Store {
   /** 把图片引用换成能直接显示的地址 */
   imageUrls(refs: string[]): Promise<string[]>
   /** 调用大模型写文字（教务起草大纲文案用） */
-  aiText(messages: { role: 'system' | 'user'; content: string }[]): Promise<string>
+  /** onProgress：已收到的字数（流式），用来在界面上显示 AI 还在写 */
+  aiText(messages: { role: 'system' | 'user'; content: string }[], onProgress?: (chars: number) => void): Promise<string>
 }
 
 /** 内置图片（public/ 下，如 syllabi/g7-chinese-winter.jpg）和 data URL 直接用；云存储的交给各自实现 */
@@ -210,12 +211,16 @@ class CloudBaseStore implements Store {
     return refs.map(r => map.get(r) ?? staticUrl(r))
   }
   // CloudBase 自带大模型（控制台“AI → 大模型”里开通，需 Token 资源包）。只有登录的教务能调，匿名不行
-  async aiText(messages: { role: 'system' | 'user'; content: string }[]) {
+  async aiText(messages: { role: 'system' | 'user'; content: string }[], onProgress?: (chars: number) => void) {
     const app = await this.appP
     const model = app.ai().createModel('cloudbase')
-    const r = await model.generateText({ model: AI_MODEL, messages })
-    if (r.error || !r.text) throw new Error('AI 调用失败：' + (r.error?.message ?? r.error ?? '没有返回内容') + `（模型 ${AI_MODEL}，请确认控制台已开通）`)
-    return r.text
+    // 用流式：一边写一边收，界面能显示进度；也避开长请求被网关掐断
+    const r = await model.streamText({ model: AI_MODEL, messages }, { timeout: 180_000 })
+    if (r.error) throw new Error('AI 调用失败：' + (r.error?.message ?? JSON.stringify(r.error)) + `（模型 ${AI_MODEL}）`)
+    let text = ''
+    for await (const piece of r.textStream) { text += piece ?? ''; onProgress?.(text.length) }
+    if (!text) throw new Error(`AI 没有返回内容（模型 ${AI_MODEL}，请确认控制台已开通、套餐抵扣已打开）`)
+    return text
   }
 }
 /** 云存储桶名（PG 模式云存储要求路径以桶名开头），构建时 VITE_STORAGE_BUCKET 可改 */

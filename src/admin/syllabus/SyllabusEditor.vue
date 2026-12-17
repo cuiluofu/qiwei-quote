@@ -75,14 +75,15 @@ async function splitPaste() {
 
 // ---------- AI 起草 ----------
 const aiBusy = ref(false)
-const withTimeout = <T,>(p: Promise<T>, ms: number) => Promise.race([p, new Promise<never>((_, bad) => setTimeout(() => bad(new Error('AI 两分钟没有回应，请稍后再试')), ms))])
+const aiChars = ref(0)
+const withTimeout = <T,>(p: Promise<T>, ms: number) => Promise.race([p, new Promise<never>((_, bad) => setTimeout(() => bad(new Error('AI 三分钟没写完，请稍后再试')), ms))])
 async function aiWrite() {
   const x = s.value
   if (!x.units?.length && !props.source && !pasteText.value.trim()) return showToast('先填课程安排，或在下面“粘贴拆分”里粘贴大纲原文，AI 才知道写什么')
   if (x.pains?.length || x.gains?.length || x.headline) await showConfirmDialog({ title: '用 AI 重写？', message: '会替换现在的“这期学什么、数字亮点、痛点、学完能做到”。课程安排不动。' })
-  aiBusy.value = true
+  aiBusy.value = true; aiChars.value = 0
   try {
-    const d = parseAiDraft(await withTimeout(store.aiText(buildAiMessages(x, props.st.gradeName(x.grade), props.source || pasteText.value)), 120_000))
+    const d = parseAiDraft(await withTimeout(store.aiText(buildAiMessages(x, props.st.gradeName(x.grade), props.source || pasteText.value), n => { aiChars.value = n }), 180_000))
     Object.assign(x, { headline: d.headline, stats: d.stats, whyTitle: d.whyTitle || x.whyTitle, pains: d.pains, gains: d.gains, unconfirmed: true })
     if (!x.units?.length && d.units) x.units = d.units
     showToast('AI 已起草，请逐条核对后再上线')
@@ -167,7 +168,7 @@ async function remove() {
 
       <template v-else>
         <div class="card pad-s ai-box">
-          <van-button block type="primary" icon="bulb-o" :loading="aiBusy" loading-text="AI 正在写，约半分钟到一分钟…" @click="aiWrite">AI 帮我写（这期学什么、痛点、学完能做到）</van-button>
+          <van-button block type="primary" icon="bulb-o" :loading="aiBusy" :loading-text="aiChars ? `AI 正在写…已写 ${aiChars} 字` : 'AI 正在思考…'" @click="aiWrite">AI 帮我写（这期学什么、痛点、学完能做到）</van-button>
           <div class="muted">按课程安排和大纲原文起草，不编造分数和数字。写完会标“文案待确认”，一定要让任课老师核对。</div>
         </div>
         <div class="sec">头部</div>
