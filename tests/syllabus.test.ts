@@ -87,3 +87,17 @@ describe('后台检查', () => {
     expect(d).toContain('新增大纲「测试」')
   })
 })
+
+describe('并入内置大纲', async () => {
+  const { mergeBundledSyllabi } = await import('../src/syllabus/bundled')
+  it('线上旧版本没有大纲：全部并入并挂到对应课程；已有的不重复', () => {
+    const old = cfg(); delete old.syllabi; old.courses.forEach(c => delete c.syllabusId)
+    old.courses.find(c => c.id === 'g9-winter-数学')!.syllabusId = 'mine'
+    old.syllabi = [{ id: 'mine', kind: 'image', name: '自己传的', subject: '数学', images: ['a.jpg'] }]
+    const n = mergeBundledSyllabi(old, cfg())
+    expect(n).toBe(cfg().syllabi!.length)
+    expect(old.courses.find(c => c.id === 'g9-winter-数学')!.syllabusId).toBe('mine') // 不覆盖教务自己挂的
+    expect(old.courses.find(c => c.id === 'g8-winter-数学')!.syllabusId).toBe('s-g8-math-w')
+    expect(mergeBundledSyllabi(old, cfg())).toBe(0)
+  })
+})

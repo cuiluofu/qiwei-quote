@@ -8,6 +8,7 @@ import { blankTemplate, blankImage } from '../../syllabus/blank'
 import { parseSyllabusText } from '../../syllabus/parse'
 import { store, bundledConfig } from '../../lib/store'
 import SyllabusEditor from './SyllabusEditor.vue'
+import { mergeBundledSyllabi } from '../../syllabus/bundled'
 
 const { courseGrade, gradeName } = useAdmin()
 const d = useDraft()
@@ -74,16 +75,7 @@ function sheetDone(v: 'image' | 'template' | null) { sheet.value.show = false; s
 
 // 线上旧版本里还没有大纲：一键导入整理好的内置大纲
 const bundled = bundledConfig()
-function importBundled() {
-  const have = new Set(list.value.map(s => s.id))
-  const add = (bundled.syllabi ?? []).filter(s => !have.has(s.id))
-  d.value.syllabi = [...list.value, ...add]
-  for (const c of d.value.courses) {
-    const b = bundled.courses.find(x => x.id === c.id)
-    if (b?.syllabusId && !c.syllabusId && add.some(s => s.id === b.syllabusId)) c.syllabusId = b.syllabusId
-  }
-  showToast(`已导入 ${add.length} 份大纲`)
-}
+function importBundled() { showToast(`已导入 ${mergeBundledSyllabi(d.value, bundled)} 份大纲`) }
 const canImport = computed(() => (bundled.syllabi ?? []).some(s => !list.value.some(x => x.id === s.id)))
 </script>
 

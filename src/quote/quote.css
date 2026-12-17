@@ -142,3 +142,9 @@
 .qa button { font-family: inherit; cursor: pointer; }
 .qa .tile-syl { position: absolute; right: 34px; top: 8px; font-size: 11px; line-height: 16px; padding: 1px 6px; border-radius: 6px; background: #eef2ff; color: #3730a3; }
 .qa .tile.on .tile-syl { background: rgba(255,255,255,.16); color: #fff; }
+.qa .syl-picks { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.qa .syl-pick { position: relative; font-size: 13px; padding: 6px 10px 6px 34px; border-radius: 10px; border: 1px solid var(--line); background: #fff; color: var(--muted); }
+.qa .syl-pick .tick { left: 8px; top: 50%; transform: translateY(-50%); right: auto; }
+.qa .syl-pick.on { border-color: var(--ink); color: var(--ink); }
+.qa .syl-pick.on .tick { background: var(--gold); border-color: var(--gold); color: #fff; }
+.qa .syl-pick.none { padding-left: 10px; border-style: dashed; color: #b0b4be; }

@@ -9,7 +9,7 @@ import SyllabusCard from '../../components/SyllabusCard.vue'
 import { resolveImages } from '../../lib/images'
 import { renderPoster, copyText } from '../output'
 const show = defineModel<boolean>('show', { required: true })
-const { cfg, stu, me, plans, toSend, gradeName, today, withNote, withDetail, note, noteEdited, noteOptions, resetNote, addNote, sendNote, withSyllabus, sendSyllabi } = useQuote()
+const { cfg, stu, me, plans, toSend, gradeName, today, withNote, withDetail, note, noteEdited, noteOptions, resetNote, addNote, sendNote, withSyllabus, sendSyllabi, sylSkip, pickedSyllabi } = useQuote()
 
 // ---------- 文字版 ----------
 const showText = ref(false)
@@ -31,8 +31,8 @@ async function makePoster() {
   await nextTick()
   try {
     const out = [await renderPoster(posterEl.value!.firstElementChild as HTMLElement)]
-    if (withSyllabus.value) {
-      const list = sendSyllabi.value.list
+    if (pickedSyllabi.value.length) {
+      const list = pickedSyllabi.value
       const cards = [...(sylEl.value?.querySelectorAll<HTMLElement>('.poster') ?? [])]
       let t = 0
       for (const s of list) {
@@ -45,7 +45,7 @@ async function makePoster() {
   } catch (e) { showToast('生成失败，请重试'); console.error(e) }
   finally { busy.value = false; rendering.value = false }
 }
-const templateSyllabi = computed(() => withSyllabus.value ? sendSyllabi.value.list.filter(s => s.kind === 'template') : [])
+const templateSyllabi = computed(() => pickedSyllabi.value.filter(s => s.kind === 'template'))
 </script>
 
 <template>
@@ -63,7 +63,16 @@ const templateSyllabi = computed(() => withSyllabus.value ? sendSyllabi.value.li
         <div class="presets"><button v-for="n in noteOptions" :key="n" class="preset" @click="addNote(n)">＋ {{ n }}</button></div>
       </template>
       <label class="switch-row"><span>附带计算明细<small>家长能看到每门课怎么算的</small></span><van-switch v-model="withDetail" size="20" /></label>
-      <label class="switch-row"><span>附带课程大纲<small>{{ sendSyllabi.list.length ? `每门课一张大纲图，共 ${sendSyllabi.list.length} 张` : '选的课都还没有大纲' }}<template v-if="sendSyllabi.list.length && sendSyllabi.missing.length">；{{ sendSyllabi.missing.join('、') }}暂无大纲</template></small></span><van-switch v-model="withSyllabus" size="20" :disabled="!sendSyllabi.list.length" /></label>
+      <template v-if="sendSyllabi.items.length">
+        <label class="switch-row"><span>附带课程大纲<small>报价海报后面，每份大纲一张图；点下面的课可以单独取消</small></span><van-switch v-model="withSyllabus" size="20" /></label>
+        <div v-if="withSyllabus" class="syl-picks">
+          <button v-for="x in sendSyllabi.items" :key="x.s.id" class="syl-pick" :class="{ on: !sylSkip[x.s.id] }" @click="sylSkip[x.s.id] = !sylSkip[x.s.id]">
+            <span class="tick">✓</span>{{ x.courses.join('、') }}
+          </button>
+          <span v-for="m in sendSyllabi.missing" :key="m" class="syl-pick none">{{ m }} · 暂无大纲</span>
+        </div>
+      </template>
+      <div v-else class="switch-row"><span>课程大纲<small>这几门课教务还没配大纲，这次只发报价</small></span></div>
       <button class="btn-primary block" @click="makePoster">生成海报图片</button>
       <button class="btn-ghost block" @click="showText = !showText">{{ showText ? '收起文字版' : '不发图？用文字版' }}</button>
       <div v-if="showText" class="txt-prev">

@@ -1,7 +1,7 @@
 // 老师报价页的全部状态和操作。各个界面组件通过 useQuote() 取用，组件本身只管展示。
 import { computed, inject, provide, reactive, ref, shallowRef, watch, type InjectionKey } from 'vue'
 import { showToast, showSuccessToast } from 'vant'
-import type { PricingConfig, QuoteInput } from '../engine/types'
+import type { PricingConfig, QuoteInput, Syllabus } from '../engine/types'
 import { quote } from '../engine/quote'
 import { suggest, earlyBirdDeadline, lateQuote } from '../engine/suggest'
 import { TERM_NAME_RE } from '../engine/terms'
@@ -138,15 +138,21 @@ export function createQuoteState() {
     const id = cfg.value.courses.find(c => c.id === courseId)?.syllabusId
     return id ? cfg.value.syllabi?.find(x => x.id === id) : undefined
   }
-  /** 要发的方案里涉及的课程：有大纲的（同一份大纲只发一次）和没有大纲的 */
+  /** 要发的方案里涉及的每份大纲（同一份只列一次，带上用它的课程名），以及没有大纲的课 */
+  const sylSkip = reactive<Record<string, boolean>>({}) // 老师取消勾选的大纲
   const sendSyllabi = computed(() => {
     const ids = [...new Set(toSend.value.flatMap(p => p.input.courseIds))]
-    const list = ids.map(id => syllabusOf(id)).filter((x): x is NonNullable<typeof x> => !!x)
-    return {
-      list: list.filter((x, i) => list.findIndex(y => y.id === x.id) === i),
-      missing: cfg.value.courses.filter(c => ids.includes(c.id) && !syllabusOf(c.id)).map(c => shortName(c.name)),
+    const courses = cfg.value.courses.filter(c => ids.includes(c.id))
+    const items: { s: Syllabus; courses: string[] }[] = []
+    for (const c of courses) {
+      const sy = syllabusOf(c.id); if (!sy) continue
+      const it = items.find(x => x.s.id === sy.id)
+      if (it) it.courses.push(shortName(c.name)); else items.push({ s: sy, courses: [shortName(c.name)] })
     }
+    return { items, missing: courses.filter(c => !syllabusOf(c.id)).map(c => shortName(c.name)) }
   })
+  /** 真正要发的大纲：总开关打开、且没被取消勾选的 */
+  const pickedSyllabi = computed(() => withSyllabus.value ? sendSyllabi.value.items.filter(x => !sylSkip[x.s.id]).map(x => x.s) : [])
 
   return {
     today, cfg, cfgNote, loadConfig, me, stu,
@@ -154,7 +160,7 @@ export function createQuoteState() {
     input, q, empty, suggestions, ebDeadline, ebLeft, adopt,
     plans, addPlan, setRecommended, removePlan, toSend,
     withNote, withDetail, note, noteEdited, noteOptions, refreshNote, resetNote, addNote, sendNote,
-    withSyllabus, syllabusOf, sendSyllabi,
+    withSyllabus, syllabusOf, sendSyllabi, sylSkip, pickedSyllabi,
   }
 }
 
