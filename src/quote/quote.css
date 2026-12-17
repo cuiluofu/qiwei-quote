@@ -156,5 +156,7 @@
 .res-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: start; }
 .res-grid.one { grid-template-columns: minmax(0, 260px); justify-content: center; }
 .res-item { margin: 0; cursor: zoom-in; }
-.res-item img { display: block; width: 100%; max-height: 300px; object-fit: cover; object-position: top; border-radius: 8px; box-shadow: 0 1px 6px rgba(0,0,0,.12); }
-.res-item figcaption { font-size: 12px; color: #6b7280; text-align: center; margin-top: 4px; }
+.res-thumb { position: relative; border-radius: 8px; overflow: hidden; box-shadow: 0 1px 6px rgba(0,0,0,.12); }
+.res-item img { display: block; width: 100%; max-height: 300px; object-fit: cover; object-position: top; }
+.res-more { position: absolute; left: 0; right: 0; bottom: 0; padding: 22px 0 6px; text-align: center; font-size: 12px; color: #fff; background: linear-gradient(transparent, rgba(0,0,0,.55)); }
+.res-item figcaption { font-size: 13px; font-weight: 600; color: #374151; line-height: 1.4; text-align: center; margin-top: 4px; }

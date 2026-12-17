@@ -23,6 +23,7 @@ const text = computed(() => toSend.value.length
 const posterEl = ref<HTMLElement>()
 const sylEl = ref<HTMLElement>()
 const imgs = ref<string[]>([])
+const labels = ref<string[]>([])   // 每张图叫什么：报价 / 初三数学大纲 …
 const busy = ref(false)
 const busyText = ref('')
 const rendering = ref(false) // 生成期间才把海报、大纲渲染出来
@@ -34,20 +35,27 @@ async function makePoster() {
   await nextTick()
   try {
     const out = [await renderPoster(posterEl.value!.firstElementChild as HTMLElement)]
+    const names = ['报价']
     if (pickedSyllabi.value.length) {
       const list = pickedSyllabi.value
       const cards = [...(sylEl.value?.querySelectorAll<HTMLElement>('.poster') ?? [])]
       let t = 0
       for (const s of list) {
         busyText.value = `正在生成大纲（${list.indexOf(s) + 1}/${list.length}）…`
-        if (s.kind === 'template') out.push(await renderPoster(cards[t++]))
-        else out.push(...await resolveImages(s.images ?? []))
+        const name = sylLabel(s)
+        if (s.kind === 'template') { out.push(await renderPoster(cards[t++])); names.push(name) }
+        else {
+          const urls = await resolveImages(s.images ?? [])
+          out.push(...urls); names.push(...urls.map((_, k) => urls.length > 1 ? `${name} ${k + 1}/${urls.length}` : name))
+        }
       }
     }
-    imgs.value = out
+    imgs.value = out; labels.value = names
   } catch (e) { showToast('生成失败，请重试'); console.error(e) }
   finally { busy.value = false; rendering.value = false }
 }
+/** “初三英语寒假（一轮复习）” → “初三英语寒假（一轮复习）大纲”；去掉后台用的“（原图）”标注 */
+const sylLabel = (s: { name: string }) => s.name.replace(/（原图）$/, '') + ' 大纲'
 const templateSyllabi = computed(() => pickedSyllabi.value.filter(s => s.kind === 'template'))
 </script>
 
@@ -93,8 +101,8 @@ const templateSyllabi = computed(() => pickedSyllabi.value.filter(s => s.kind ==
       <div class="res-tip">共 {{ imgs.length }} 张<template v-if="imgs.length > 1">：报价 + {{ imgs.length - 1 }} 张大纲</template>。点图片放大查看，长按保存或发给家长</div>
       <div :class="['res-grid', { one: imgs.length === 1 }]">
         <figure v-for="(u, i) in imgs" :key="i" class="res-item" @click="preview(i)">
-          <img :src="u" />
-          <figcaption>{{ i === 0 ? '报价' : `大纲 ${i}` }}</figcaption>
+          <div class="res-thumb"><img :src="u" /><span class="res-more">点开看全图</span></div>
+          <figcaption>{{ labels[i] ?? (i === 0 ? '报价' : `大纲 ${i}`) }}</figcaption>
         </figure>
       </div>
     </div>
