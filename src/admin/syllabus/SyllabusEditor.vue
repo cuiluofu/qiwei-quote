@@ -26,6 +26,8 @@ async function close() {
   show.value = false; emit('close')
 }
 const showPrev = ref(false)
+/** 存的是 UTC 时间，显示成本机时间 */
+const localTime = (iso: string) => { const d = new Date(iso); const p = (n: number) => String(n).padStart(2, '0'); return `${d.getMonth() + 1}月${d.getDate()}日 ${p(d.getHours())}:${p(d.getMinutes())}` }
 const LEVELS = [{ v: undefined, n: '不标' }, { v: 1, n: '基础' }, { v: 2, n: '提高' }, { v: 3, n: '拔高' }] as const
 
 // ---------- 保存 / 上线 ----------
@@ -39,7 +41,8 @@ async function save(status?: Syllabus['status']) {
   try {
     await props.st.save(next)
     s.value = clone(next); saved.value = JSON.stringify(s.value)
-    showSuccessToast(next.status === 'live' ? '已上线，老师重新打开报价页就能发' : '已保存为草稿')
+    showSuccessToast(next.status === 'live' ? '已上线，老师端马上能发' : '已保存为草稿')
+    show.value = false; emit('close')   // 保存完回到大纲列表
   } catch (e) { showToast('保存失败：' + errMsg(e)) } finally { saving.value = false }
 }
 
@@ -124,10 +127,14 @@ async function remove() {
       <van-nav-bar :title="s.name" left-text="返回" left-arrow right-text="预览" @click-left="close" @click-right="showPrev = true" />
       <div class="syl-status">
         <span :class="['syl-st', s.status]">{{ s.status === 'live' ? '已上线' : '草稿' }}</span>
-        <span class="muted">{{ dirty ? '有修改未保存' : s.updatedAt ? `已保存 ${s.updatedAt.slice(5, 16).replace('T', ' ')}` : '' }}</span>
+        <span class="muted">{{ s.status === 'live' ? '老师端能看到、能发' : '只有教务能看到' }}</span>
+        <span v-if="dirty" class="syl-dirty">有修改未保存</span>
+        <span v-else-if="s.updatedAt" class="muted">{{ localTime(s.updatedAt) }} 保存</span>
       </div>
-      <div v-if="issues.length" class="card pad-s">
-        <div v-for="(i, k) in issues" :key="k" :class="i.level === 'error' ? 'iss-err' : 'iss-warn'">{{ i.level === 'error' ? '✗' : '!' }} {{ i.msg }}</div>
+      <div v-if="issues.length" class="syl-issues">
+        <div v-for="(i, k) in issues" :key="k" :class="i.level === 'error' ? 'iss-err' : 'iss-warn'">
+          <van-icon :name="i.level === 'error' ? 'close' : 'warning-o'" /> <span>{{ i.msg }}<template v-if="i.level === 'error'">（改好才能上线）</template></span>
+        </div>
       </div>
 
       <div class="sec">基本信息</div>
@@ -236,7 +243,7 @@ async function remove() {
       <div class="syl-bar">
         <template v-if="s.status === 'live'">
           <van-button plain :loading="saving" @click="save('draft')">下线</van-button>
-          <van-button type="primary" :loading="saving" :disabled="!dirty" @click="save('live')">保存（老师端立即更新）</van-button>
+          <van-button type="primary" :loading="saving" :disabled="!dirty" @click="save('live')">保存（立即生效）</van-button>
         </template>
         <template v-else>
           <van-button plain :loading="saving" :disabled="!dirty" @click="save('draft')">存草稿</van-button>

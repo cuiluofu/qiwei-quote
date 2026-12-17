@@ -13,7 +13,7 @@ export function checkSyllabus(s: Syllabus): SylIssue[] {
     if (!s.units?.length) err('课程安排是空的')
     ;(s.units ?? []).forEach((u, i) => { if (!u.title?.trim()) err(`课程安排第 ${i + 1} 行缺少标题`) })
     ;(s.pains ?? []).forEach((p, i) => { if (!p.title?.trim()) err(`痛点第 ${i + 1} 条缺少一句话`) })
-    if (s.unconfirmed) warn('文案还没请任课老师确认')
+    if (s.unconfirmed) warn('文案还没请任课老师确认：老师看过后，在最下面打开“文案已确认”')
   }
   if (!s.courseIds.length) warn('还没选用于哪些课程，老师端不会发它')
   return out

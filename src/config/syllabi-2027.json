@@ -659,6 +659,117 @@
     "status": "live"
   },
   {
+    "id": "s-g9-eng-w",
+    "kind": "template",
+    "name": "初三英语寒假（一轮复习）",
+    "subject": "英语",
+    "grade": "g9",
+    "title": "初三英语",
+    "subtitle": "寒假班 · 2027",
+    "headline": "寒假一轮复习七八年级四册\n词汇语法查漏补缺 + 一模真题实战",
+    "stats": [
+      {
+        "value": "15",
+        "label": "节课"
+      },
+      {
+        "value": "4",
+        "label": "册课本"
+      },
+      {
+        "value": "1",
+        "label": "次一模综合练"
+      }
+    ],
+    "whyTitle": "为什么寒假就要一轮复习",
+    "pains": [
+      {
+        "title": "中考考的是四册书的基础",
+        "text": "七八年级的词汇、短语、时态都在考，",
+        "stress": "哪一册有漏洞，做题时就会丢分。"
+      },
+      {
+        "title": "时态和句型最容易混",
+        "text": "一般过去时、现在完成时、各类从句，",
+        "stress": "单独会、放在一起就容易用错。"
+      },
+      {
+        "title": "初三下学期时间很紧",
+        "text": "春季要进专题复习和模拟考，",
+        "stress": "寒假不把基础过一遍，后面没时间补。"
+      }
+    ],
+    "gains": [
+      {
+        "title": "四册词汇",
+        "text": "七上到八下单词短语过一遍"
+      },
+      {
+        "title": "时态体系",
+        "text": "现在、过去、将来、进行、完成时"
+      },
+      {
+        "title": "句型从句",
+        "text": "比较级、条件句、连词从句"
+      },
+      {
+        "title": "真题实战",
+        "text": "往年一模卷综合练习"
+      }
+    ],
+    "units": [
+      {
+        "range": "第 1–3 节",
+        "title": "七年级上册 Starter–Unit 7",
+        "points": [
+          "be 动词、名词复数、物主代词",
+          "方位介词、一般现在时",
+          "how much、指示代词"
+        ]
+      },
+      {
+        "range": "第 4–6 节",
+        "title": "七年级下册 Unit 1–8",
+        "points": [
+          "祈使句、must / have to",
+          "should、some / any、现在进行时",
+          "一般过去时"
+        ]
+      },
+      {
+        "range": "第 7–10 节",
+        "title": "八年级上册 Unit 1–8",
+        "points": [
+          "can / could、比较级和最高级",
+          "感叹句、be going to",
+          "will 一般将来时、if 条件句"
+        ]
+      },
+      {
+        "range": "第 11–14 节",
+        "title": "八年级下册 Unit 1–8",
+        "points": [
+          "不定式、情态动词",
+          "although、unless 等连词",
+          "过去进行时、现在完成时"
+        ]
+      },
+      {
+        "range": "第 15 节",
+        "title": "综合复习",
+        "points": [
+          "一模卷综合练习"
+        ]
+      }
+    ],
+    "footer": "启维初三英语寒假班 · 课程以实际授课为准",
+    "unconfirmed": true,
+    "courseIds": [
+      "g9-winter-英语"
+    ],
+    "status": "live"
+  },
+  {
     "id": "s-g7-phy-w",
     "kind": "template",
     "name": "初一物理寒假（八上）",
@@ -996,8 +1107,10 @@
     ],
     "footer": "启维初中物理 · 课程以实际授课为准",
     "unconfirmed": true,
-    "courseIds": [],
-    "status": "draft"
+    "courseIds": [
+      "g8-winter-物理"
+    ],
+    "status": "live"
   },
   {
     "id": "s-g9-phy-w",

@@ -140,6 +140,29 @@ export const syllabi = [
   footer: '启维初二英语寒假班 · 课程以实际授课为准', unconfirmed: true },
 
 // ---------------- 物理 ----------------
+{ id: 's-g9-eng-w', kind: 'template', name: '初三英语寒假（一轮复习）', subject: '英语', grade: 'g9', courses: ['g9-winter-英语'],
+  title: '初三英语', subtitle: '寒假班 · 2027', headline: '寒假一轮复习七八年级四册\n词汇语法查漏补缺 + 一模真题实战',
+  stats: [{ value: '15', label: '节课' }, { value: '4', label: '册课本' }, { value: '1', label: '次一模综合练' }],
+  whyTitle: '为什么寒假就要一轮复习',
+  pains: [
+    { title: '中考考的是四册书的基础', text: '七八年级的词汇、短语、时态都在考，', stress: '哪一册有漏洞，做题时就会丢分。' },
+    { title: '时态和句型最容易混', text: '一般过去时、现在完成时、各类从句，', stress: '单独会、放在一起就容易用错。' },
+    { title: '初三下学期时间很紧', text: '春季要进专题复习和模拟考，', stress: '寒假不把基础过一遍，后面没时间补。' },
+  ],
+  gains: [
+    { title: '四册词汇', text: '七上到八下单词短语过一遍' },
+    { title: '时态体系', text: '现在、过去、将来、进行、完成时' },
+    { title: '句型从句', text: '比较级、条件句、连词从句' },
+    { title: '真题实战', text: '往年一模卷综合练习' },
+  ],
+  units: [
+    U('第 1–3 节', '七年级上册 Starter–Unit 7', ['be 动词、名词复数、物主代词', '方位介词、一般现在时', 'how much、指示代词']),
+    U('第 4–6 节', '七年级下册 Unit 1–8', ['祈使句、must / have to', 'should、some / any、现在进行时', '一般过去时']),
+    U('第 7–10 节', '八年级上册 Unit 1–8', ['can / could、比较级和最高级', '感叹句、be going to', 'will 一般将来时、if 条件句']),
+    U('第 11–14 节', '八年级下册 Unit 1–8', ['不定式、情态动词', 'although、unless 等连词', '过去进行时、现在完成时']),
+    U('第 15 节', '综合复习', ['一模卷综合练习']),
+  ],
+  footer: '启维初三英语寒假班 · 课程以实际授课为准', unconfirmed: true },
 { id: 's-g7-phy-w', kind: 'template', name: '初一物理寒假（八上）', subject: '物理', grade: 'g7', courses: ['g7-winter-物理'],
   title: '初一物理', subtitle: '寒假班 · 2027', headline: '提前学八上物理\n运动、声、热、光四大块入门',
   stats: [{ value: '15', label: '节课' }, { value: '4', label: '大板块' }, { value: '1', label: '册八上' }],
@@ -189,7 +212,7 @@ export const syllabi = [
   ],
   footer: '启维初二物理寒假班 · 课程以实际授课为准', unconfirmed: true },
 
-{ id: 's-g8-phy-9a', kind: 'template', name: '初二物理（九上先修）', subject: '物理', grade: 'g8', courses: [],
+{ id: 's-g8-phy-9a', kind: 'template', name: '初二物理（九上先修）', subject: '物理', grade: 'g8', courses: ['g8-winter-物理'],
   title: '初二物理', subtitle: '九上先修', headline: '提前学九上物理\n机械、热学到电学入门',
   stats: [{ value: '15', label: '节课' }, { value: '3', label: '大板块' }, { value: '1', label: '册九上' }],
   whyTitle: '为什么要提前学九上',
